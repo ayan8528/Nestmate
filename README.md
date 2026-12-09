@@ -23,4 +23,13 @@ For production, apply `SUPABASE_SECURITY_PATCH.sql` after the base schema. It ro
 - Responsive mobile-first UI with light and dark themes
 - Listings, profiles, saved preferences, messaging, reporting, and verification flows
 - Progressive Web App manifest and offline shell
+
+## Install on a phone
+
+Open the live app at https://ayan8528.github.io/Nestmate/.
+
+- Android: open it in Chrome, then choose **Install app** or **Add to Home screen**.
+- iPhone: open it in Safari, tap **Share**, then choose **Add to Home Screen**.
+
+The installed app uses the same live authentication, listings, messaging, photo upload, and location features as the browser version. Camera and location prompts are requested only when those features are used.
 - Netlify headers and redirects configuration
