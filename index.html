@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net https://*.clerk.accounts.dev https://clerk.example.com https://challenges.cloudflare.com https://*.protect.clerk.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://img.clerk.com; connect-src https://*.supabase.co wss://*.supabase.co https://nominatim.openstreetmap.org https://*.clerk.accounts.dev https://clerk.example.com https://clerk-telemetry.com https://*.clerk-telemetry.com https://*.protect.clerk.com:* https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://*.protect.clerk.com; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<meta name="theme-color" content="#08080c">
+<meta name="description" content="Find verified flats, PGs and hostels near you.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nestmate">
+<title>Nestmate</title>
+<script>try{var t=JSON.parse(localStorage.getItem("fm_theme"))||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<style>
+:root{color-scheme:dark;--nav:rgba(25,25,35,.92);--err:#ff8a8a;--g1:rgba(139,92,255,.2);--g2:rgba(255,106,139,.12);--bg:#08080c;--s1:#111118;--s2:#191923;--line:rgba(255,255,255,.09);--ink:#f5f5f7;--mute:#9a9aa8;--g:linear-gradient(135deg,#ff6a8b,#8b5cff);--ok:#3ddc97;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html[data-theme=light]{color-scheme:light;--bg:#f5f6fa;--s1:#ffffff;--s2:#eef0f6;--line:rgba(20,22,40,.1);--ink:#15151c;--mute:#666678;--ok:#0f9d63;--nav:rgba(255,255,255,.94);--err:#d93025;--g1:rgba(139,92,255,.12);--g2:rgba(255,106,139,.08)}
+[hidden]{display:none!important}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:400 15px/1.45 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+h1,h2,h3{font-family:"Bricolage Grotesque","DM Sans",system-ui,sans-serif;margin:0;letter-spacing:-.025em}
+h1{font-size:28px;font-weight:800;line-height:1.1}h2{font-size:21px;font-weight:800}h3{font-size:16px;font-weight:600}
+#app{position:relative;max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:radial-gradient(420px 280px at 90% -5%,var(--g1),transparent 70%),radial-gradient(360px 240px at -10% 4%,var(--g2),transparent 70%)}
+main{flex:1;overflow-y:auto;padding:18px 16px 26px}
+button{font:inherit;color:inherit;cursor:pointer}a{color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lead{color:var(--mute);margin:6px 0 18px}.sub{color:var(--mute);font-size:13px}
+.pill{display:inline-block;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:4px 11px;margin:0 0 12px;background:var(--s1)}
+.panel{background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--line);border-radius:20px;padding:15px;margin-bottom:12px}
+.lb{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin:0 0 8px}.lb b{color:var(--ink)}
+input[type=text],input[type=tel],input[type=number],textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:12px 13px;font:inherit;font-size:16px;margin-bottom:10px}
+textarea{min-height:84px;resize:vertical}input[type=range]{width:100%;accent-color:#ff6a8b}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;font-size:14px;color:var(--mute)}
+.chip[aria-pressed=true]{background:color-mix(in srgb,var(--c,#ff6a8b) 22%,var(--bg));border-color:var(--c,#ff6a8b);color:var(--ink);font-weight:700}
+.cta{display:block;width:100%;text-align:center;text-decoration:none;border:0;border-radius:16px;padding:15px;font-weight:700;font-size:16px;background:var(--g);color:#fff;margin-top:6px;box-shadow:0 10px 28px -10px rgba(139,92,255,.7)}
+.cta[disabled],.mini[disabled]{opacity:.45;cursor:default}
+.mini{border:1px solid var(--line);background:var(--s2);border-radius:12px;padding:9px 14px;font-weight:700;font-size:14px;display:inline-block;text-decoration:none;color:var(--ink)}
+.ghost{background:none;border:0;color:var(--mute);padding:8px 0;font-size:14px}
+.err{color:var(--err);font-size:14px;margin:6px 0}
+nav{display:flex;margin:0 10px 10px;padding:5px;background:var(--nav);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-radius:14px;padding:7px 0;color:var(--mute);font-size:11px}
+nav svg{width:21px;height:21px}nav button[aria-current=true]{color:var(--ink);background:rgba(255,255,255,.08)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;font:800 19px "Bricolage Grotesque",sans-serif}.brand img{width:34px;height:34px;border-radius:10px}
+.cp{display:flex;gap:6px;align-items:center;background:var(--s2);border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700}.cp svg{width:15px;height:15px}
+.search{display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:0 14px;margin:14px 0}
+.search svg{width:20px;height:20px;color:var(--mute);flex:none}.search input{border:0;margin:0;background:none;padding:14px 0}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qc{border-radius:22px;padding:15px;text-align:left;border:1px solid var(--line);min-height:116px;display:flex;flex-direction:column;justify-content:space-between}
+.qc.a{background:linear-gradient(135deg,rgba(255,106,139,.28),rgba(139,92,255,.2))}.qc.b{background:linear-gradient(135deg,rgba(61,220,151,.22),rgba(77,163,255,.16))}
+.qc svg{width:26px;height:26px}.qc b{font:800 17px "Bricolage Grotesque",sans-serif;display:block}.qc span{font-size:12px;color:var(--mute)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 10px}.sec button{background:none;border:0;color:var(--mute);font-size:13px}
+.hs{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:0 16px 6px;scroll-snap-type:x mandatory}
+.mc{flex:0 0 64%;scroll-snap-align:start;background:var(--s1);border:1px solid var(--line);border-radius:20px;overflow:hidden;text-align:left;padding:0}.mc .cover{aspect-ratio:4/3}.mc .lb2{padding:10px 12px}
+.tr{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}.tr:last-child{margin-bottom:0}.tr b{width:30px;height:30px;border-radius:10px;background:var(--g);display:grid;place-items:center;flex:none;font:800 14px "Bricolage Grotesque",sans-serif}
+.tr p{margin:1px 0 0;color:var(--mute);font-size:13px}
+.lc{display:block;width:100%;text-align:left;padding:0;margin-bottom:14px;background:var(--s1);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.cover{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,#232334,#14141d);display:grid;place-items:center;color:var(--mute);font-size:13px}
+.cover img,.gal img{width:100%;height:100%;object-fit:cover;display:block}.cover .k{position:absolute;left:10px;top:10px}.cover .ring{position:absolute;right:10px;top:10px}
+.ov{color:#fff;background:rgba(8,8,12,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.lb2{padding:12px 14px}.rent{font:800 20px "Bricolage Grotesque",sans-serif}
+.badge{display:inline-block;font-size:11px;border-radius:999px;padding:2px 8px;vertical-align:middle}.badge.y{background:rgba(61,220,151,.16);color:var(--ok)}.badge.n{background:var(--s2);color:var(--mute)}
+.ring{position:relative;width:46px;height:46px;border-radius:50%;background:rgba(8,8,12,.72)}.ring svg{width:46px;height:46px;transform:rotate(-90deg)}
+.ring b{color:#fff;position:absolute;inset:0;display:grid;place-items:center;font:800 12px "Bricolage Grotesque",sans-serif}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;border-radius:20px;margin-bottom:12px}
+.gal>div{flex:0 0 100%;aspect-ratio:16/10;scroll-snap-align:center;background:var(--s2);border-radius:20px;overflow:hidden;display:grid;place-items:center;color:var(--mute)}
+.who{display:flex;gap:12px;align-items:center}
+.av{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font:800 19px "Bricolage Grotesque",sans-serif;color:#0b0b10;flex:none;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}.av.s{width:24px;height:24px;border-radius:8px;font-size:11px}.av.l{width:84px;height:84px;border-radius:28px;font-size:32px}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:14px}.bar span:first-child{width:74px;color:var(--mute)}
+.track{flex:1;height:8px;background:var(--s2);border-radius:6px;overflow:hidden}.fill{height:100%;background:var(--g);border-radius:6px}
+.th{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.th div{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--s2)}.th img{width:100%;height:100%;object-fit:cover}
+.th button{position:absolute;right:4px;top:4px;border:0;border-radius:50%;width:26px;height:26px;background:rgba(0,0,0,.7);color:#fff}
+.msgs{display:flex;flex-direction:column;gap:6px;min-height:200px;margin:12px 0}
+.m{padding:8px 12px;border-radius:16px;max-width:82%;font-size:14px;overflow-wrap:anywhere}.m.me{align-self:flex-end;background:var(--g);color:#fff}.m.o{align-self:flex-start;background:var(--s2)}
+.send{display:flex;gap:8px}.send input{margin:0;flex:1;min-width:0}
+.row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none}
+.center{min-height:80%;display:flex;flex-direction:column;justify-content:center}.logo{width:56px;height:56px;border-radius:18px;margin-bottom:20px}
+.ph{display:flex;gap:8px}.ph span{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:10px;color:var(--mute)}.ph input{flex:1;min-width:0}
+.ava{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+main{position:relative}.center{position:relative}.center>*:not(.doodle){position:relative;z-index:1}
+.doodle{position:absolute;display:block;pointer-events:none;opacity:.6;color:var(--c,#ff6a8b)}
+.doodle svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hh{position:relative;margin-bottom:4px}.hh h1{position:relative;z-index:1;padding-right:62px}
+.saved{display:flex;gap:12px;align-items:center;background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35);color:var(--ok);border-radius:16px;padding:12px 14px;margin-bottom:14px;font-weight:700}
+.pcard{position:relative;overflow:hidden;text-align:center}.pcard .av.l{margin:4px auto 10px}
+.kv{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.kv:first-child{border-top:0}.kv span{color:var(--mute)}
+.empty{text-align:center;padding:20px 12px}.empty .doodle{position:static;width:84px;height:84px;margin:0 auto 6px}
+.ib{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--s1);display:grid;place-items:center;flex:none}.ib svg{width:19px;height:19px}
+.actions{display:flex;gap:8px;align-items:center}
+.sk{position:relative;overflow:hidden;background:var(--s2);border-radius:20px}.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.08) 50%,transparent 80%);transform:translateX(-100%)}
+html[data-theme=light] .sk::after{background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.75) 50%,transparent 80%)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-30px);opacity:0;z-index:50;display:flex;align-items:center;gap:10px;background:var(--s1);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:14px;padding:12px 16px;box-shadow:0 14px 40px -12px rgba(0,0,0,.45);font-weight:700;font-size:14px;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.toast.on{transform:translate(-50%,0);opacity:1}.toast svg{width:22px;height:22px;color:var(--ok);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pc{padding:0;overflow:hidden;position:relative}.pc .cv{height:88px;background:var(--g);position:relative;z-index:0}.pc .cv .doodle{opacity:.3;color:#fff}
+.pc .bd{position:relative;z-index:1;padding:0 16px 18px;text-align:center;margin-top:-44px}.pc .av.l{margin:0 auto 10px;border:4px solid var(--s1);width:88px;height:88px}
+.nm{display:flex;align-items:center;justify-content:center;gap:6px;font:800 22px "Bricolage Grotesque",sans-serif}.nm svg{width:20px;height:20px;color:var(--ok)}
+.tg{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}.tg span{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--s2);color:var(--mute)}
+.str{display:flex;justify-content:space-between;font-size:13px;margin:16px 0 6px;color:var(--mute)}.str b{color:var(--ink)}
+.meter{height:8px;border-radius:6px;background:var(--s2);overflow:hidden}.meter i{display:block;height:100%;border-radius:6px;background:var(--g)}
+.todo{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:center}.todo button{font-size:12px;padding:5px 11px;border-radius:999px;border:1px dashed var(--mute);background:none;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.cell{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:11px 13px}.cell span{display:block;font-size:12px;color:var(--mute)}.cell b{font-size:15px}
+.ft{margin-top:32px;padding-top:22px;border-top:1px solid var(--line)}.ft h4{font:700 14px "Bricolage Grotesque",sans-serif;margin:0 0 8px}
+.ft .fl,.ft .fg a{display:block;width:100%;color:var(--mute);font-size:13px;text-decoration:none;padding:4px 0;background:none;border:0;text-align:left}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:22px 16px;margin:20px 0}.soc{display:flex;gap:10px}.soc a{width:36px;height:36px;border-radius:12px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute)}.soc svg{width:18px;height:18px}
+.soon{font-size:10px;padding:1px 7px;border-radius:999px;background:var(--s2);margin-left:6px}
+.help{position:absolute;right:16px;bottom:88px;width:52px;height:52px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;box-shadow:0 12px 28px -8px rgba(139,92,255,.7);z-index:5;text-decoration:none}.help svg{width:24px;height:24px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}.sheet{width:100%;max-width:480px;background:var(--s1);border-radius:24px 24px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;border:1px solid var(--line)}.ico2{width:52px;height:52px;border-radius:16px;margin:0 auto 12px;background:var(--g);color:#fff;display:grid;place-items:center}.ico2 svg{width:26px;height:26px}
+.clerkbox{margin:8px 0}
+@media (hover:hover){.lc,.mc,.qc{transition:transform .2s ease,box-shadow .2s}.lc:hover,.mc:hover,.qc:hover{transform:translateY(-2px)}.lc:hover,.mc:hover{box-shadow:0 14px 34px -16px rgba(0,0,0,.5)}.chip:hover,.mini:hover,.ib:hover{border-color:var(--mute)}}
+@media (prefers-reduced-motion:no-preference){
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes shim{to{transform:translateX(100%)}}
+@keyframes ringin{from{stroke-dasharray:0 138.2}}
+@keyframes grow{from{width:0}}
+@keyframes drw{to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes sh{from{transform:translateY(40px);opacity:0}}
+.sheet{animation:sh .28s ease}
+main.anim>*{animation:up .32s ease backwards}main.anim>:nth-child(2){animation-delay:.04s}main.anim>:nth-child(3){animation-delay:.08s}main.anim>:nth-child(4){animation-delay:.12s}main.anim>:nth-child(n+5){animation-delay:.16s}
+main.anim .lc,main.anim .mc{animation:up .36s ease backwards;animation-delay:calc(min(var(--i,0),6)*50ms)}
+main.anim .ring circle:last-of-type{animation:ringin .8s .15s ease-out backwards}
+main.anim .fill,main.anim .meter i{animation:grow .8s .15s ease-out backwards}
+main.anim .cell{animation:up .3s ease backwards;animation-delay:.12s}main.anim .pc .av{animation:fade .4s .1s backwards}
+.sk::after{animation:shim 1.3s infinite}
+.cta,.lc,.mc,.qc,.chip,.mini,.ib,nav button{transition:transform .15s ease,background-color .2s,border-color .2s,color .2s}
+.cta:active,.lc:active,.mc:active,.qc:active{transform:scale(.98)}.chip:active,.mini:active,.ib:active{transform:scale(.95)}
+.dr path,.dr circle{stroke-dasharray:140;stroke-dashoffset:140;animation:drw .7s .1s ease forwards}}
+</style>
+</head>
+<body>
+<div id="app"><main id="main"></main><a id="help" class="help" target="_blank" rel="noopener noreferrer" aria-label="Chat with support" hidden></a><nav id="nav" hidden></nav></div>
+<script>
+// ===== Settings. Paste your values, then upload. Leave url/key empty for demo mode. =====
+const CFG={clerkKey:"",url:"",key:"",adminWa:"",email:"",social:{instagram:"",youtube:"",facebook:"",linkedin:""},app:"Nestmate"}; // clerkKey: Clerk Publishable Key (pk_test_... or pk_live_...). key: Supabase publishable key. adminWa: admin WhatsApp number with country code, digits only, e.g. 919876543210
+const LIVE=!!(CFG.url&&CFG.key&&CFG.clerkKey);let sb=null,mounted=null;
+function loadScript(src,attrs){return new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.async=true;e.crossOrigin="anonymous";for(const k in attrs||{})e.setAttribute(k,attrs[k]);e.onload=ok;e.onerror=()=>no(new Error("Sign-in could not load. Check your internet connection and the Clerk key in your settings."));document.head.appendChild(e)})}
+async function loadClerk(){if(!window.Clerk){let d;try{d=atob(CFG.clerkKey.split("_")[2]).slice(0,-1)}catch{throw new Error("The Clerk key in your settings looks wrong.")}
+ await loadScript(`https://${d}/npm/@clerk/ui@1/dist/ui.browser.js`);await loadScript(`https://${d}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`,{"data-clerk-publishable-key":CFG.clerkKey})}
+ await window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}})}
+const clerkToken=async()=>{try{return(await window.Clerk.session?.getToken())||null}catch{return null}};
+const clerkLook=()=>{const l=document.documentElement.dataset.theme==="light";return{variables:{colorPrimary:"#8b5cff",colorBackground:l?"#ffffff":"#111118",colorText:l?"#15151c":"#f5f5f7",colorTextSecondary:l?"#666678":"#9a9aa8",colorInputBackground:l?"#f5f6fa":"#08080c",colorInputText:l?"#15151c":"#f5f5f7",colorDanger:l?"#d93025":"#ff8a8a",borderRadius:"14px",fontFamily:'"DM Sans",system-ui,sans-serif'},elements:{rootBox:{width:"100%"},cardBox:{width:"100%",boxShadow:"none"}}}};
+function mountAuth(){const cb=$("#clerk-box");if(cb&&LIVE&&window.Clerk&&!window.Clerk.isSignedIn){cb.innerHTML="";mounted=cb;const u=location.origin+location.pathname;try{window.Clerk.mountSignIn(cb,{withSignUp:true,fallbackRedirectUrl:u,signUpFallbackRedirectUrl:u,appearance:clerkLook()})}catch(x){cb.innerHTML=`<p class="err">${esc(x.message)}</p>`}}}
+const pathOf=u=>{const m=String(u).match(/\/listing-photos\/([^?]+)/);return m?decodeURIComponent(m[1]):null};
+async function wipeFiles(){for(const bk of["avatars","listing-photos"]){try{const {data}=await sb.storage.from(bk).list(S.uid,{limit:100});if(data&&data.length)await sb.storage.from(bk).remove(data.map(f=>S.uid+"/"+f.name))}catch{}}}
+const CITIES=("Lucknow:26.85,80.95;Delhi:28.61,77.21;Mumbai:19.08,72.88;Bengaluru:12.97,77.59;Hyderabad:17.39,78.49;Chennai:13.08,80.27;Kolkata:22.57,88.36;Pune:18.52,73.86;Ahmedabad:23.02,72.57;Jaipur:26.91,75.79;Noida:28.54,77.39;Gurgaon:28.46,77.03;Ghaziabad:28.67,77.45;Kanpur:26.45,80.35;Gorakhpur:26.76,83.37;Varanasi:25.32,82.97;Prayagraj:25.43,81.85;Agra:27.18,78.02;Meerut:28.98,77.71;Bareilly:28.37,79.43;Aligarh:27.88,78.08;Moradabad:28.84,78.78;Jhansi:25.45,78.57;Patna:25.59,85.14;Ranchi:23.34,85.31;Indore:22.72,75.86;Bhopal:23.26,77.41;Nagpur:21.15,79.09;Raipur:21.25,81.63;Chandigarh:30.73,76.78;Ludhiana:30.90,75.86;Amritsar:31.63,74.87;Dehradun:30.32,78.03;Jodhpur:26.24,73.02;Udaipur:24.59,73.71;Kota:25.18,75.84;Surat:21.17,72.83;Vadodara:22.31,73.18;Nashik:19.99,73.79;Kochi:9.93,76.27;Coimbatore:11.02,76.96;Thiruvananthapuram:8.52,76.94;Mysuru:12.30,76.64;Mangaluru:12.91,74.86;Visakhapatnam:17.69,83.22;Bhubaneswar:20.30,85.82;Guwahati:26.14,91.74").split(";").map(s=>{const[n,c]=s.split(":"),[a,b]=c.split(",");return{n,lat:+a,lng:+b}});
+const SLEEP=[["10 PM",22],["11 PM",23],["12 AM",24],["2 AM",26]],CLEAN=["Every day","Weekly","Rarely"],COLS=["#ffc933","#4da3ff","#ff6a8b","#3ddc97","#b58cff","#ffb04d"];
+const sv=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I={sun:sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),moon:sv('<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'),help:sv('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>'),ig:sv('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5v.01"/>'),yt:sv('<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/>'),fb:sv('<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/>'),li:sv('<path d="M6 9v9M6 6v.01M11 18v-5a3 3 0 0 1 6 0v5M11 9v9"/>'),home:sv('<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),search:sv('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),plus:sv('<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>'),chat:sv('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),user:sv('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),cam:sv('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),pin:sv('<path d="M12 22s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'),key:sv('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>')};
+const DD={house:'<svg viewBox="0 0 64 64"><path d="M8 32 L32 10 L56 32"/><path d="M14 29 V54 H50 V29"/><path d="M27 54 V38 H37 V54"/><path d="M44 16 V24"/></svg>',
+star:'<svg viewBox="0 0 40 40"><path d="M20 4 L23 16 L36 20 L23 24 L20 36 L17 24 L4 20 L17 16 Z"/></svg>',
+heart:'<svg viewBox="0 0 48 48"><path d="M24 40 C8 28 6 18 12 13 C17 9 22 12 24 16 C26 12 31 9 36 13 C42 18 40 28 24 40 Z"/></svg>',
+key:'<svg viewBox="0 0 64 64"><circle cx="20" cy="40" r="10"/><path d="M27 33 L52 10 M44 18 L50 24 M38 24 L43 29"/></svg>',
+shield:'<svg viewBox="0 0 56 64"><path d="M28 6 L50 14 V32 C50 46 40 55 28 60 C16 55 6 46 6 32 V14 Z"/><path d="M18 32 L26 40 L40 24"/></svg>',
+squig:'<svg viewBox="0 0 150 14"><path d="M3 9 C15 1 25 15 38 7 S62 1 75 8 S100 14 112 6 S136 3 147 8"/></svg>',
+check:'<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="M9 16.5 L14 21.5 L23 11"/></svg>',
+box:'<svg viewBox="0 0 64 64"><path d="M8 24 L32 12 L56 24 V46 L32 58 L8 46 Z"/><path d="M8 24 L32 36 L56 24 M32 36 V58"/></svg>'};
+const dd=(n,c,st)=>`<span class="doodle ${c||""}" style="${st||""}" aria-hidden="true">${DD[n]}</span>`;
+const DM=[["Sunrise Residency","Flat",26.8467,80.9462,"Hazratganj","Lucknow","Near Sahara Ganj",9500,2,"Aarav",24,23,0,0,1,"Sunny 2BHK, a short walk from the market. Looking for a tidy flatmate."],
+["Green Nest PG","PG",26.8393,80.9231,"Alambagh","Lucknow","Opp. Metro Station",7500,3,"Meera",26,23,1,0,1,"Quiet PG with home food. Remote workers welcome."],
+["Hostel Nine","Hostel",26.8800,81.0000,"Gomti Nagar","Lucknow","Near Patrakarpuram",6000,4,"Sana",25,24,0,0,1,"Bright shared rooms, strong wifi, clean kitchen."],
+["Lakeview 3BHK","Flat",12.9166,77.6101,"BTM Layout","Bengaluru","Near Madiwala Lake",11000,1,"Rohan",27,22,0,0,0,"Early-riser household. Gym downstairs."],
+["Campus Stay","PG",26.7606,83.3732,"Civil Lines","Gorakhpur","Near Railway Station",5500,2,"Isha",23,24,1,0,1,"Student friendly PG with study tables."]]
+.map((r,i)=>({id:"d"+i,owner:"u"+i,title:r[0],kind:r[1],lat:r[2],lng:r[3],locality:r[4],city:r[5],landmark:r[6],rent:r[7],vac:r[8],desc:r[15],photos:[],fw:i===2?"women":"any",p:{id:"u"+i,name:r[9],age:r[10],sleep:r[11],clean:r[12],smoke:r[13],pets:r[14],bio:"",verified:true,avatar:"",city:r[5]}}));
+const ED=["name","age","gender","city","bio","budget","sleep","clean","smoke","pets"],LD=["kind","fw","title","city","locality","landmark","rent","vac","desc","lat","lng"],OK=["home","explore","post","inbox","profile","admin"];
+const S={view:"boot",uid:null,phone:"",me:{name:"",age:24,gender:"",city:"",lat:null,lng:null,budget:10,sleep:23,clean:0,smoke:0,pets:1,bio:"",avatar:"",avBlob:null,verified:false},hasProfile:false,vs:"none",isAdmin:false,reqs:[],
+ L:[],sel:null,draft:null,other:null,msgs:[],inbox:[],q:"",kind:"All",sort:"match",city:"",back:"home",step:"phone",err:"",busy:false,demoMsgs:{},myL:null,blocked:[],rep:null,cb:null,note:"",dc:false,editing:false,saved:false,anim:false,avSaved:"",loading:false,i:0,lerr:"",det:"",locBusy:false,vform:{wa:""},email:""};
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const url=u=>/^(https:|blob:)/.test(u||"")?esc(u):"",money=n=>"₹"+Number(n).toLocaleString("en-IN"),sl=v=>(SLEEP.find(s=>s[1]===v)||[v+"h"])[0];
+const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
+const pick=(o,ks)=>Object.fromEntries(ks.map(k=>[k,o[k]]));
+function applyTheme(t){document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==="light"?"#f5f6fa":"#08080c"}
+applyTheme(ls.get("fm_theme")||(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"));
+const themeBtn=()=>{const l=document.documentElement.dataset.theme==="light";return`<button class="ib" data-act="theme" aria-label="Switch to ${l?"dark":"light"} theme">${l?I.moon:I.sun}</button>`};
+function toast(msg){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.innerHTML=`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg><span>${esc(msg)}</span>`;document.body.appendChild(t);requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add("on")));setTimeout(()=>{t.classList.remove("on");setTimeout(()=>t.remove(),400)},2600)}
+const hst=()=>({v:S.view,sel:S.sel,o:S.other,b:S.back,r:S.rep,ed:S.editing,i:S.i});
+const hrep=()=>{try{history.replaceState(hst(),"","#"+S.view)}catch{}};
+const hpush=()=>{const c=history.state;if(c&&c.v===S.view&&c.sel===S.sel&&!!c.ed===!!S.editing&&JSON.stringify(c.o||null)===JSON.stringify(S.other||null))return hrep();S.i++;try{history.pushState(hst(),"","#"+S.view)}catch{}};
+window.addEventListener("popstate",async e=>{const st=e.state;if(!st||!st.v)return;S.i=st.i||0;if((st.v==="auth"||st.v==="boot")&&S.uid)return;
+ S.view=st.v;S.sel=st.sel;S.other=st.o;S.back=st.b||"home";S.rep=st.r||null;S.editing=!!st.ed;S.err="";S.cb=null;S.msgs=[];
+ if(S.view==="inbox")await loadInbox();S.anim=true;render();if(S.view==="thread")refresh()});
+const skel=n=>`<div class="sk" style="height:34px;width:46%;margin-bottom:16px"></div>`+Array.from({length:n},()=>`<div class="sk" style="height:230px;margin-bottom:14px"></div>`).join("");
+const km=(a,b)=>{if(a.lat==null||b.lat==null)return null;const r=x=>x*Math.PI/180,h=Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lng-a.lng)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+const nearest=(lat,lng)=>{let b=null,bd=1e9;for(const c of CITIES){const d=km({lat,lng},c);if(d<bd){bd=d;b=c}}return{c:b,d:bd}};
+const fromRow=r=>({id:r.id,name:r.name,age:r.age,city:r.city||"",lat:r.lat==null?null:+r.lat,lng:r.lng==null?null:+r.lng,sleep:r.sleep,clean:r.clean,smoke:r.smoke,pets:r.pets,bio:r.bio||"",verified:!!r.verified,gender:r.gender||"",avatar:r.avatar_url||"",lo:r.budget_min,hi:r.budget_max});
+const fromL=r=>({id:r.id,owner:r.owner,title:r.title,kind:r.kind,city:r.city,locality:r.locality,landmark:r.landmark||"",lat:r.lat,lng:r.lng,rent:r.rent,vac:r.vacancies,desc:r.description||"",photos:r.photos||[],fw:r.for_whom||"any",p:r.profile?fromRow(r.profile):{name:"?",verified:false}});
+const avEl=(p,c="")=>`<div class="av ${c}" style="background:${COLS[(p.name||"?").length%6]}">${url(p.avatar)?`<img src="${url(p.avatar)}" alt="">`:esc((p.name||"?")[0])}</div>`;
+// ---------- data ----------
+async function loadL(){
+ if(!sb)return S.myL?[S.myL,...DM]:DM;
+ let q=sb.from("listings").select("*, profile:profiles(*)").eq("active",true).order("created_at",{ascending:false}).limit(200);
+ if(S.city)q=q.ilike("city",S.city.replace(/[\\%_*]/g,m=>m==="*"?"":"\\"+m));
+ const [a,b]=await Promise.all([q,sb.from("listings").select("*, profile:profiles(*)").eq("owner",S.uid).maybeSingle()]);
+ if(a.error)throw a.error;
+ const out=(a.data||[]).map(fromL);S.myL=b.data?fromL(b.data):null;
+ if(S.myL&&!out.some(l=>l.id===S.myL.id)&&(!S.city||S.myL.city.toLowerCase()===S.city.toLowerCase()))out.unshift(S.myL);return out}
+function applyRow(d){const p=fromRow(d);Object.assign(S.me,{name:p.name,age:p.age,gender:p.gender,city:p.city,budget:(p.lo||8)+2,sleep:p.sleep,clean:p.clean,smoke:p.smoke,pets:p.pets,bio:p.bio,avatar:p.avatar,verified:p.verified,avBlob:null});S.avSaved=p.avatar;return p}
+async function saveMe(){const m=S.me;
+ if(sb){let av=m.avatar&&!m.avBlob?m.avatar:null;
+  if(m.avBlob){const path=`${S.uid}/avatar.jpg`,{error:e1}=await sb.storage.from("avatars").upload(path,m.avBlob,{contentType:"image/jpeg",upsert:true});if(e1)throw e1;av=sb.storage.from("avatars").getPublicUrl(path).data.publicUrl+"?v="+Date.now();m.avatar=av;m.avBlob=null}
+  const {error}=await sb.from("profiles").upsert({id:S.uid,name:m.name.trim(),age:+m.age,gender:m.gender||null,city:m.city.trim(),budget_min:m.budget-2,budget_max:m.budget+3,sleep:m.sleep,clean:m.clean,smoke:m.smoke,pets:m.pets,bio:m.bio.trim(),avatar_url:av});if(error)throw error;
+  const rb=await sb.from("profiles").select("*").eq("id",S.uid).single();if(rb.error||!rb.data)throw new Error("We could not confirm the save. Check your internet and try again.");applyRow(rb.data)}
+ S.hasProfile=true;S.avSaved=m.avatar;ls.del("fm_draft_me");ls.set("fm_cache",{uid:S.uid||"demo",me:pick(m,ED)})}
+const toJpeg=(file,max,sq)=>new Promise((ok,no)=>{if(!/^image\//.test(file.type))return no(new Error("Choose an image file."));const i=new Image(),u=URL.createObjectURL(file);
+ i.onload=()=>{let sx=0,sy=0,sw=i.width,sh=i.height;if(sq){const s=Math.min(sw,sh);sx=(sw-s)/2;sy=(sh-s)/2;sw=sh=s}const k=Math.min(1,max/Math.max(sw,sh)),c=document.createElement("canvas");c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext("2d").drawImage(i,sx,sy,sw,sh,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error("Could not read that image.")),"image/jpeg",.82)};
+ i.onerror=()=>no(new Error("Could not read that image."));i.src=u});
+async function saveListing(){const d=S.draft,photos=[];
+ for(const p of d.photos){if(!p.blob||!sb){photos.push(p.url);continue}
+  const path=`${S.uid}/${crypto.randomUUID()}.jpg`,{error}=await sb.storage.from("listing-photos").upload(path,p.blob,{contentType:"image/jpeg"});if(error)throw error;photos.push(sb.storage.from("listing-photos").getPublicUrl(path).data.publicUrl)}
+ const row={owner:S.uid||"me",kind:d.kind,title:d.title.trim(),city:d.city.trim(),locality:d.locality.trim(),landmark:d.landmark.trim(),lat:d.lat,lng:d.lng,rent:+d.rent,vacancies:+d.vac,for_whom:d.fw||"any",description:d.desc.trim(),photos};
+ if(sb){const {error}=await sb.from("listings").upsert(row,{onConflict:"owner"});if(error)throw error;
+  const old=(S.myL?S.myL.photos:[]).filter(u=>!photos.includes(u)).map(pathOf).filter(x=>x&&x.startsWith(S.uid+"/"));if(old.length)sb.storage.from("listing-photos").remove(old).catch(()=>{})}
+ else S.myL={id:"mine",owner:"me",title:row.title,kind:row.kind,city:row.city,locality:row.locality,landmark:row.landmark,lat:row.lat,lng:row.lng,rent:row.rent,vac:row.vacancies,desc:row.description,photos,fw:row.for_whom,p:{...S.me,id:"me",verified:true}};
+ ls.del("fm_draft_list")}
+async function removeL(){if(sb){const ps=(S.myL?S.myL.photos:[]).map(pathOf).filter(x=>x&&x.startsWith(S.uid+"/"));const {error}=await sb.from("listings").delete().eq("owner",S.uid);if(error)throw error;if(ps.length)sb.storage.from("listing-photos").remove(ps).catch(()=>{})}S.myL=null;S.draft=null}
+async function loadMsgs(o){if(!sb)return S.demoMsgs[o]||[];if(!/^[\w-]{3,80}$/.test(o)||!/^[\w-]{3,80}$/.test(S.uid))return[];const {data}=await sb.from("messages").select("*").or(`and(sender.eq.${S.uid},receiver.eq.${o}),and(sender.eq.${o},receiver.eq.${S.uid})`).order("created_at");return(data||[]).map(m=>({me:m.sender===S.uid,body:m.body}))}
+async function sendMsg(o,body){if(sb){const {error}=await sb.from("messages").insert({sender:S.uid,receiver:o,body});if(error)throw error;return}
+ (S.demoMsgs[o]=S.demoMsgs[o]||[]).push({me:true,body});setTimeout(()=>{S.demoMsgs[o].push({me:false,body:"Hi! Happy to chat. When can you visit?"});if(S.view==="thread"&&S.other.id===o)refresh()},900)}
+async function loadInbox(){
+ if(!sb){S.inbox=Object.keys(S.demoMsgs).map(id=>{const l=DM.find(x=>x.owner===id);return{id,name:l?l.p.name:"?",ver:true,av:"",last:S.demoMsgs[id].slice(-1)[0].body}});return}
+ const {data}=await sb.from("messages").select("*").or(`sender.eq.${S.uid},receiver.eq.${S.uid}`).order("created_at",{ascending:false}).limit(200),seen={};
+ (data||[]).forEach(m=>{const o=m.sender===S.uid?m.receiver:m.sender;if(!seen[o])seen[o]=m.body});
+ const ids=Object.keys(seen);let ps=[];if(ids.length){const r=await sb.from("profiles").select("id,name,verified,avatar_url").in("id",ids);ps=r.data||[]}
+ S.inbox=ids.map(id=>{const p=ps.find(x=>x.id===id)||{};return{id,name:p.name||"Member",ver:!!p.verified,av:p.avatar_url||"",last:seen[id]}})}
+async function loadBlocks(){const {data}=await sb.from("blocks").select("blocked");const ids=(data||[]).map(r=>r.blocked);let ps=[];if(ids.length){const r=await sb.from("profiles").select("id,name").in("id",ids);ps=r.data||[]}S.blocked=ids.map(id=>({id,name:(ps.find(p=>p.id===id)||{}).name||"Member"}))}
+async function loadAdmin(){const {data}=await sb.from("admins").select("user_id").eq("user_id",S.uid).maybeSingle();S.isAdmin=!!data}
+async function loadReq(){if(!sb)return S.reqs.length?S.reqs:[{user_id:"x1",phone:"919876543210",profile:{name:"Priya",city:"Lucknow",avatar_url:""}}];
+ const {data}=await sb.from("verification_requests").select("*, profile:profiles(name,city,avatar_url)").order("created_at");return data||[]}
+// ---------- scoring & visibility ----------
+function parts(l){const m=S.me,p=l.p,d=km(m,l),r=l.rent/1000,sd=Math.abs(m.sleep-p.sleep),cd=Math.abs(m.clean-p.clean);
+ return{place:d==null?(m.city&&m.city.toLowerCase()===l.city.toLowerCase()?.6:0):d<=3?1:d<=8?.5:0,budget:(r>=m.budget-2&&r<=m.budget+3)?1:(r>=m.budget-5&&r<=m.budget+6)?.5:0,
+ sleep:sd===0?1:sd===1?.7:sd<=2?.35:0,clean:cd===0?1:cd===1?.5:0,smoke:+(m.smoke===p.smoke),pets:+(m.pets===p.pets)}}
+const W={place:20,budget:20,sleep:20,clean:20,smoke:12,pets:8},score=l=>{const x=parts(l);return Math.round(Object.keys(W).reduce((t,k)=>t+x[k]*W[k],0))};
+const blk=id=>S.blocked.some(b=>b.id===id);
+const vis=l=>!blk(l.owner)&&(!l.fw||l.fw==="any"||l.owner===S.uid||l.owner==="me"||(l.fw==="women"&&S.me.gender==="woman")||(l.fw==="men"&&S.me.gender==="man"));
+const cityOK=l=>!S.city||l.city.trim().toLowerCase()===S.city.toLowerCase();
+const srt=(a,b)=>S.sort==="near"?(a.d??1e9)-(b.d??1e9):b.s-a.s;
+const rank=a=>a.map(l=>({l,s:score(l),d:km(S.me,l)})).sort(srt);
+const ring=s=>`<div class="ring"><svg viewBox="0 0 54 54"><defs><linearGradient id="rg"><stop offset="0" stop-color="#ff6a8b"/><stop offset="1" stop-color="#8b5cff"/></linearGradient></defs><circle cx="27" cy="27" r="22" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="5"/><circle cx="27" cy="27" r="22" fill="none" stroke="url(#rg)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(s*1.382).toFixed(1)} 138.2"/></svg><b>${s}%</b></div>`;
+// ---------- small view helpers ----------
+const chips=(o,k,opts,cur,c)=>`<div class="chips" ${c?`style="--c:${c}"`:""}>`+opts.map(([l,v])=>`<button class="chip" data-o="${o}" data-k="${k}" data-v="${esc(v)}" aria-pressed="${cur===v}">${esc(l)}</button>`).join("")+`</div>`;
+const inp=(o,f,v,ph,t="text",x="")=>`<input type="${t}" data-o="${o}" data-f="${f}" value="${esc(v)}" placeholder="${ph}" aria-label="${ph}" ${x}>`;
+const cover=l=>`<div class="cover">${l.photos[0]&&url(l.photos[0])?`<img src="${url(l.photos[0])}" alt="Photo of ${esc(l.title)}" loading="lazy">`:"No photo yet"}`;
+const err=()=>S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:"",note=()=>S.note?`<p class="pill" role="status">${esc(S.note)}</p>`:"",demo=()=>sb?"":'<span class="pill">Demo mode · sample listings</span>';
+const cityPill=()=>`<button class="cp" data-go="city">${I.pin}${esc(S.city||"All India")}</button>`;
+const fwTxt=l=>l.fw==="women"?" · Women only":l.fw==="men"?" · Men only":"";
+const waLink=()=>`https://wa.me/${CFG.adminWa}?text=`+encodeURIComponent(`Hi, I want to get verified on ${CFG.app}.\nName: ${S.me.name}\nCity: ${S.me.city}\nWhatsApp: +91${S.vform.wa||""}\nCode: ${(S.uid||"demo").slice(-8)}\nI am sending my ID photo and a selfie here.`);
+const contactHref=()=>CFG.adminWa?`https://wa.me/${CFG.adminWa}?text=`+encodeURIComponent(`Hi ${CFG.app} team, I need help.`):CFG.email?`mailto:${CFG.email}`:"";
+const socHtml=()=>[["instagram",I.ig],["youtube",I.yt],["facebook",I.fb],["linkedin",I.li]].filter(([k])=>/^https:\/\//.test((CFG.social||{})[k]||"")).map(([k,i])=>`<a href="${esc((CFG.social||{})[k])}" target="_blank" rel="noopener noreferrer" aria-label="${k}">${i}</a>`).join("");
+function footerHtml(){const c=S.city||"Lucknow",cs=[...new Set([c,"Delhi","Noida","Gurgaon","Bengaluru","Pune","Hyderabad"])].slice(0,6),ch=contactHref(),sc=socHtml();
+ return`<footer class="ft"><div class="brand"><img src="icon-192.png" alt="">${esc(CFG.app)}</div><p class="sub" style="margin:8px 0 14px">Verified flats, PGs and hostels, with people you can trust.</p>${ch?`<a class="cta" style="display:inline-block;width:auto;padding:12px 24px" href="${esc(ch)}" target="_blank" rel="noopener noreferrer">Contact us</a>`:""}
+ <div class="fg"><div><h4>About</h4><button class="fl" data-go="about">About us</button><button class="fl" data-go="safety">Safety tips</button><a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>
+ <div><h4>Our services</h4><button class="fl" data-go="post">Get verified</button><button class="fl" data-go="post">List your place</button><button class="fl" data-ck="${esc(c)}|PG">Find a PG</button><span class="fl">Rental agreement<span class="soon">Soon</span></span><span class="fl">Rent receipt<span class="soon">Soon</span></span></div>
+ <div><h4>Flats in</h4>${cs.map(x=>`<button class="fl" data-ck="${esc(x)}|Flat">${esc(x)}</button>`).join("")}</div>
+ <div><h4>PGs in</h4>${cs.map(x=>`<button class="fl" data-ck="${esc(x)}|PG">${esc(x)}</button>`).join("")}</div></div>
+ ${sc?`<div class="soc">${sc}</div>`:""}<p class="sub" style="margin:16px 0 0">© 2026 ${esc(CFG.app)}. All rights reserved.</p></footer>`}
+const tr=(n,h,p)=>`<div class="tr"><b>${n}</b><div><h3>${h}</h3><p>${p}</p></div></div>`;
+const aboutView=()=>`<button class="ghost" data-go="home">‹ Back</button><h1>About ${esc(CFG.app)}</h1><p class="lead">We help people find a safe flat, PG or hostel, and flatmates who live the way they do.</p><div class="panel">${tr(1,"Verified owners","Everyone who lists a place sends their ID to our team first.")}${tr(2,"Matches that make sense","We compare budget, location, sleep, cleanliness, smoking and pets.")}${tr(3,"Safety built in","Report and block tools, plus women-only and men-only homes.")}</div>`;
+const safetyView=()=>`<button class="ghost" data-go="home">‹ Back</button><h1>Safety tips</h1><p class="lead">A few habits that keep you safe when you look for a place.</p><div class="panel">${tr(1,"Never pay before you visit","Do not send a deposit or rent to anyone you have not met at the place.")}${tr(2,"Visit with a friend","Meet in daylight, and tell someone where you are going.")}${tr(3,"Check the badge","Prefer owners with the green ID verified badge.")}${tr(4,"Match photos to the place","If the photos or location look wrong, report the listing.")}${tr(5,"Never share OTPs or bank details","Our team will never ask you for them.")}</div>`;
+const miniCard=({l,s,d},i)=>`<button class="mc" style="--i:${i}" data-open="${esc(l.id)}">${cover(l)}<span class="k ov">${esc(l.kind)}</span>${ring(s)}</div><div class="lb2"><div class="rent">${money(l.rent)}<span class="sub"> /mo</span></div><div class="sub">${esc(l.locality)}${d!=null?" · "+d.toFixed(1)+" km":""}</div></div></button>`;
+// ---------- views ----------
+function authView(){return`<div class="center">${dd("house","","right:6px;top:3%;width:54px;height:54px;--c:#8b5cff")}${dd("star","","left:6px;top:6%;width:22px;height:22px;--c:#ffc933")}<img class="logo" src="icon-192.png" alt="${esc(CFG.app)}"><h1>Find a safe place and people you trust</h1>
+ <p class="lead">Sign in or create an account with your email, phone number or password.</p>
+ ${LIVE?`<div id="clerk-box" class="clerkbox" aria-live="polite"><div class="sk" style="height:220px"></div></div>`:`<div class="panel"><h3>Demo mode</h3><p class="sub" style="margin:4px 0 10px">Real sign-in (by Clerk) turns on when you add your Clerk and Supabase keys in the settings line.</p><button class="ghost" data-go="home">‹ Back to demo</button></div>`}${err()}
+ <p class="sub" style="margin-top:14px">By continuing you agree to our <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p></div>`}
+const fatalView=()=>`<div class="center"><img class="logo" src="icon-192.png" alt=""><h1>Sign-in could not start</h1><p class="lead">${esc(S.err)}</p><button class="cta" data-act="reload">Try again</button></div>`;
+function homeView(){
+ if(S.loading)return skel(3);const L=S.L.filter(vis).filter(cityOK),near=rank(L).slice(0,8),n=k=>L.filter(l=>l.kind===k).length,nm=(S.me.name||"").split(" ")[0];
+ return`${demo()}<div class="top"><div class="brand"><img src="icon-192.png" alt="">${esc(CFG.app)}</div><div class="actions">${cityPill()}${themeBtn()}</div></div>${note()}
+ <div class="hh">${dd("house","f","right:0;top:-4px;width:56px;height:56px;--c:#8b5cff;--r:-6deg")}${dd("star","t","right:58px;top:50px;width:20px;height:20px;--c:#ffc933")}<h1>${nm?"Hi "+esc(nm)+",":"Hello,"}<br>find a safe place and people you trust</h1>${dd("squig","dr","position:static;width:150px;height:14px;margin-top:6px;--c:#ff6a8b")}</div>
+ <div class="search">${I.search}<input type="text" id="hq" placeholder="Search area or landmark${S.city?" in "+esc(S.city):""}" aria-label="Search"></div>
+ <div class="qa"><button class="qc a" data-go="explore">${I.search}<div><b>Find a place</b><span>Flats, PGs and hostels</span></div></button>
+ <button class="qc b" data-go="post">${I.key}<div><b>List my place</b><span>Verified owners only</span></div></button></div>
+ <div class="sec"><h2>Browse by type</h2></div>
+ <div class="chips">${[["Flat","Flats"],["PG","PGs"],["Hostel","Hostels"]].map(([k,t])=>`<button class="chip" data-kind="${k}">${t} · ${n(k)}</button>`).join("")}</div>
+ <div class="sec"><h2>${S.city?"Near you in "+esc(S.city):"Recommended for you"}</h2><button data-go="explore">See all</button></div>
+ ${near.length?`<div class="hs">${near.map(miniCard).join("")}</div>`:`<div class="panel empty">${dd("box","f","--c:#4da3ff")}<h3>No places${S.city?" in "+esc(S.city):""} yet</h3><p class="sub" style="margin:6px 0 10px">Be the first to list a place here, or look in another city.</p><button class="mini" data-go="city">Change city</button></div>`}
+ <div class="sec"><h2>Why people trust us</h2></div><div class="panel">
+ <div class="tr"><b>✓</b><div><h3>ID-verified owners</h3><p>Only people checked by our team can list a place.</p></div></div>
+ <div class="tr"><b>♀</b><div><h3>Women-only and men-only homes</h3><p>Hidden from everyone else.</p></div></div>
+ <div class="tr"><b>!</b><div><h3>Report and block</h3><p>Fake listings are hidden after several reports.</p></div></div></div>
+ <div class="sec"><h2>Popular cities</h2></div><div class="chips">${CITIES.slice(0,12).map(c=>`<button class="chip" data-city="${c.n}">${c.n}</button>`).join("")}</div>
+ <div class="sec"><h2>How it works</h2></div><div class="panel">
+ <div class="tr"><b>1</b><div><h3>Pick your city</h3><p>See only places near you.</p></div></div>
+ <div class="tr"><b>2</b><div><h3>Chat with the owner</h3><p>Check photos, location and your match score.</p></div></div>
+ <div class="tr"><b>3</b><div><h3>Visit before you pay</h3><p>Meet in person. Never send money in advance.</p></div></div></div>${footerHtml()}`}
+function exploreView(){if(S.loading)return skel(3);const q=S.q.toLowerCase(),all=S.L.filter(vis),inC=all.filter(cityOK),
+ list=rank(inC.filter(l=>(S.kind==="All"||l.kind===S.kind)&&(!q||[l.title,l.locality,l.city,l.landmark].join(" ").toLowerCase().includes(q))));
+ return`${demo()}<div class="top"><h1>Explore</h1><div class="actions">${cityPill()}${themeBtn()}</div></div>${note()}
+ <div class="search">${I.search}<input type="text" id="q" value="${esc(S.q)}" placeholder="Search area or landmark" aria-label="Search"></div>
+ ${chips("s","kind",[["All","All"],["Flats","Flat"],["PGs","PG"],["Hostels","Hostel"]],S.kind)}${chips("s","sort",[["Best match","match"],["Nearest","near"]],S.sort)}
+ <p class="sub" style="margin:12px 0">${list.length} place${list.length===1?"":"s"} in ${esc(S.city||"India")}</p>`+
+ (list.length?list.map(({l,s,d},i)=>`<button class="lc" style="--i:${i}" data-open="${esc(l.id)}">${cover(l)}<span class="k ov">${esc(l.kind)}${fwTxt(l)}${l.owner===S.uid||l.owner==="me"?" · Yours":""}</span>${ring(s)}</div>
+  <div class="lb2"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="rent">${money(l.rent)}<span class="sub"> /month</span></span><span class="sub">${l.vac} vacant</span></div>
+  <h3>${esc(l.title)}</h3><div class="sub">${esc(l.locality)}, ${esc(l.city)}${d!=null?" · "+d.toFixed(1)+" km away":""}</div>
+  <div class="who" style="margin-top:8px;gap:8px">${avEl(l.p,"s")}<span class="sub">${esc(l.p.name)}</span><span class="badge ${l.p.verified?"y":"n"}">${l.p.verified?"Verified":"Not verified"}</span></div></div></button>`).join("")
+ :`<div class="panel empty">${dd("box","f","--c:#4da3ff")}<h3>No places match</h3><p class="sub" style="margin:6px 0 10px">${S.city&&all.length?"Nothing in "+esc(S.city)+" yet.":"Try another search."}</p>${S.city?`<button class="mini" data-city="">Show all India</button>`:""}</div>`)}
+function cityView(){return`<button class="ghost" data-go="${S.back}">‹ Back</button><h1>Choose your city</h1><p class="lead">You will only see places in this city.</p>
+ <button class="cta" data-act="locate" ${S.locBusy?"disabled":""} style="margin:0 0 14px">${S.locBusy?"Finding your location…":"Use my current location"}</button>${locMsg()}${err()}
+ <input type="text" id="cin" list="cl" placeholder="Type a city, e.g. Lucknow" aria-label="City"><datalist id="cl">${CITIES.map(c=>`<option value="${c.n}">`).join("")}</datalist>
+ <button class="mini" data-act="setcity">Show this city</button> <button class="mini" data-city="">All India</button>
+ <div class="lb" style="margin-top:20px"><span>Popular</span></div><div class="chips">${CITIES.slice(0,20).map(c=>`<button class="chip" data-city="${c.n}" aria-pressed="${S.city===c.n}">${c.n}</button>`).join("")}</div>`}
+function detailView(){const l=S.L.find(x=>x.id===S.sel)||S.myL;if(!l)return"";const x=parts(l),own=l.owner===S.uid||l.owner==="me",ph=l.photos.filter(url),d=km(S.me,l);
+ const maps=l.lat!=null?`https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.landmark+" "+l.locality+" "+l.city)}`;
+ return`<button class="ghost" data-go="explore">‹ Back</button>
+ <div class="gal">${(ph.length?ph:[""]).map(u=>`<div>${u?`<img src="${url(u)}" alt="Photo of ${esc(l.title)}">`:"No photo yet"}</div>`).join("")}</div>
+ <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="rent">${money(l.rent)}<span class="sub"> /month</span></span><span class="badge n">${esc(l.kind)}${fwTxt(l)} · ${l.vac} vacant</span></div>
+ <h2 style="margin:4px 0">${esc(l.title)}</h2>
+ <div class="panel" style="margin-top:12px"><div class="lb"><span>Location</span><b>${d!=null?d.toFixed(1)+" km from you":""}</b></div><div>${esc(l.locality)}, ${esc(l.city)}</div>${l.landmark?`<div class="sub">${esc(l.landmark)}</div>`:""}
+  <p style="margin:12px 0 0"><a class="mini" href="${esc(maps)}" target="_blank" rel="noopener noreferrer">Open in Maps</a></p></div>
+ ${l.desc?`<div class="panel"><div class="lb"><span>About this place</span></div>${esc(l.desc)}</div>`:""}
+ <div class="panel"><div class="who">${avEl(l.p)}<div><h3>${esc(l.p.name)}${l.p.age?", "+esc(l.p.age):""}</h3><span class="badge ${l.p.verified?"y":"n"}">${l.p.verified?"ID verified":"Not verified"}</span></div></div>${l.p.bio?`<p class="sub" style="margin:10px 0 0">“${esc(l.p.bio)}”</p>`:""}</div>
+ <div class="panel"><div class="lb"><span>How well you match</span><b>${score(l)}%</b></div>${[["Location","place"],["Rent","budget"],["Bedtime","sleep"],["Cleaning","clean"],["Smoking","smoke"],["Pets","pets"]].map(([t,k])=>`<div class="bar"><span>${t}</span><div class="track"><div class="fill" style="width:${x[k]*100}%"></div></div></div>`).join("")}</div>
+ ${own?`<button class="cta" data-go="post">Edit my listing</button>`:`<button class="cta" data-msg="${esc(l.owner)}" data-name="${esc(l.p.name)}">Message ${esc(l.p.name)}</button><p class="sub" style="text-align:center">Chat first, meet in a public place, and never pay before you visit.</p>
+ <p style="text-align:center;margin:8px 0 0"><button class="ghost" data-act="report" data-id="${esc(l.owner)}" data-name="${esc(l.p.name)}" data-lid="${esc(l.id)}">Report this listing</button> <button class="ghost" data-act="block" data-id="${esc(l.owner)}" data-name="${esc(l.p.name)}">${S.cb===l.owner?"Tap again to block":"Block "+esc(l.p.name)}</button></p>`}`}
+function mkDraft(){const b=S.myL?{...S.myL,photos:S.myL.photos.map(u=>({url:u}))}:{kind:"Flat",fw:"any",title:"",city:S.city||S.me.city,locality:"",landmark:"",rent:8000,vac:1,desc:"",photos:[],lat:null,lng:null};return Object.assign(b,ls.get("fm_draft_list")||{})}
+function postView(){if(!S.me.verified)return verifyView();const d=S.draft||(S.draft=mkDraft()),pin=d.lat!=null?(d.locSrc==="gps"?"Exact position saved":"Pinned on the map"):"Not pinned";
+ return`<h1>${S.myL?"Edit your listing":"Post your place"}</h1><p class="lead">People see this with your verified badge.</p>
+ <div class="panel"><div class="lb"><span>Type</span></div>${chips("d","kind",[["Flat","Flat"],["Hostel","Hostel"],["PG","PG"]],d.kind)}
+  <div class="lb" style="margin-top:10px"><span>Who can see this</span></div>${chips("d","fw",[["Anyone","any"],["Women only","women"],["Men only","men"]],d.fw||"any")}
+  <div class="lb" style="margin-top:10px"><span>Title</span></div>${inp("d","title",d.title,"e.g. Sunny 2BHK near market","text",'maxlength="80"')}
+  <div class="lb"><span>Rent per person (₹ per month)</span></div>${inp("d","rent",d.rent,"Rent","number",'min="500" max="500000"')}
+  <div class="lb"><span>Vacant spots</span></div>${inp("d","vac",d.vac,"Vacant spots","number",'min="1" max="20"')}
+  <div class="lb"><span>Description</span></div><textarea data-o="d" data-f="desc" maxlength="600" aria-label="Description" placeholder="House rules, facilities, who you are looking for">${esc(d.desc)}</textarea></div>
+ <div class="panel"><div class="lb"><span>Where is the place?</span><b>${pin}</b></div><p class="sub" style="margin:0 0 10px">You do not need to be at the place. Use your current location if you are there, or type the address.</p>${locBtn("locD")}${locMsg()}
+  <div class="lb" style="margin:14px 0 8px"><span>Or type the location</span></div>
+  ${inp("d","city",d.city,"City","text",'maxlength="60" list="cl"')}<datalist id="cl">${CITIES.map(c=>`<option value="${c.n}">`).join("")}</datalist>
+  ${inp("d","locality",d.locality,"Area or locality, e.g. Gomti Nagar","text",'maxlength="80"')}${inp("d","landmark",d.landmark,"Landmark (optional), e.g. Opposite metro station","text",'maxlength="100"')}</div>
+ <div class="panel"><div class="lb"><span>Photos of the place (up to 5)</span><b>${d.photos.length}/5</b></div>
+  <div class="th">${d.photos.map((p,i)=>`<div><img src="${url(p.url)}" alt="Listing photo ${i+1}"><button data-rm="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join("")}</div>
+  <label class="mini" for="ph" style="cursor:pointer">${I.cam.replace("<svg",'<svg style="width:16px;height:16px;vertical-align:-3px;margin-right:6px"')}Add photos</label><input id="ph" type="file" accept="image/*" multiple hidden></div>
+ ${err()}<button class="cta" data-act="publish" ${S.busy?"disabled":""}>${S.busy?"Publishing…":S.myL?"Save changes":"Publish listing"}</button>${S.myL?`<button class="ghost" data-act="removeL">Remove my listing</button>`:""}`}
+function verifyView(){const v=S.vs;return`${dd("shield","f","right:16px;top:16px;width:50px;height:58px;--c:#3ddc97")}<h1>Get verified to post</h1><p class="lead">Only verified people can list a place. This keeps fake listings out.</p>
+ <div class="panel"><div class="tr"><b>1</b><div><h3>Request verification</h3><p>You need a saved profile with a photo.</p></div></div>
+ <div class="tr"><b>2</b><div><h3>Send your ID on WhatsApp</h3><p>Send a photo of your ID and a selfie to our admin.</p></div></div>
+ <div class="tr"><b>3</b><div><h3>Start posting</h3><p>You are verified as soon as the admin taps Approve.</p></div></div></div>
+ ${v==="pending"?`<p class="pill">Request sent. Waiting for approval.</p>${CFG.adminWa?`<a class="cta" href="${esc(waLink())}" target="_blank" rel="noopener noreferrer">Send ID on WhatsApp</a>`:`<p class="err">The admin WhatsApp number is not set yet.</p>`}<p style="margin:10px 0 0"><button class="mini" data-act="chk">Check my status</button></p>`
+ :`<div class="panel"><div class="lb"><span>Your WhatsApp number</span></div><div class="ph"><span>+91</span>${inp("v","wa",S.vform.wa,"10-digit mobile number","tel",'inputmode="numeric" maxlength="10"')}</div><p class="sub" style="margin:0">Our team uses it to chat with you about your ID.</p></div>${err()}<button class="cta" data-act="askver" ${S.busy?"disabled":""}>Request verification</button>`}
+ ${!sb&&v!=="verified"?`<p style="margin:14px 0 0"><button class="mini" data-act="demoverify">Demo only: approve me</button></p>`:""}`}
+function adminView(){return`<button class="ghost" data-go="profile">‹ Profile</button><h1>Verification requests</h1><p class="lead">Check the ID they sent on WhatsApp, then tap Approve.</p>`+
+ (S.reqs.length?S.reqs.map(r=>{const pr=r.profile||{};return`<div class="panel"><div class="who">${avEl({name:pr.name,avatar:pr.avatar_url})}<div style="flex:1"><h3>${esc(pr.name||"Member")}</h3><div class="sub">${esc(pr.city||"")} · +${esc(r.phone||"")}</div></div></div>
+ <div style="display:flex;gap:8px;margin-top:12px"><button class="mini" data-act="approve" data-id="${esc(r.user_id)}">Approve</button><button class="mini" data-act="reject" data-id="${esc(r.user_id)}">Reject</button><a class="mini" href="https://wa.me/${esc(r.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div></div>`}).join(""):`<div class="panel empty">${dd("check","dr","--c:#3ddc97")}<h3>No pending requests</h3></div>`)}
+function reportView(){const r=S.rep;return`<button class="ghost" data-go="${r.back}">‹ Back</button><h1>Report ${esc(r.name)}</h1><p class="lead">Reports are private. A listing is hidden automatically after reports from several people.</p><div class="panel"><div class="lb"><span>What happened?</span></div>${chips("r","reason",[["Fake or misleading listing","fake"],["Asked for money or a deposit","scam"],["Harassment or unsafe behaviour","harass"],["Photos or location are wrong","wrong"],["Something else","other"]],r.reason)}<div class="lb" style="margin-top:10px"><span>Details (optional)</span></div><textarea data-o="r" data-f="details" maxlength="500" aria-label="Details">${esc(r.details)}</textarea></div>${err()}<button class="cta" data-act="sendreport" ${r.reason&&!S.busy?"":"disabled"}>Send report</button>`}
+function inboxView(){const l=S.inbox.filter(c=>!blk(c.id));return`<h1>Messages</h1><p class="lead">Your chats with owners and flatmates.</p>`+(l.length?l.map(c=>`<button class="row" data-msg="${esc(c.id)}" data-name="${esc(c.name)}">${avEl({name:c.name,avatar:c.av})}<div style="min-width:0"><h3>${esc(c.name)} ${c.ver?'<span class="badge y">Verified</span>':""}</h3><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.last)}</div></div></button>`).join(""):`<div class="panel empty">${dd("heart","f","--c:#ff6a8b")}<h3>No chats yet</h3><p class="sub">Open a place and tap Message to start.</p></div>`)}
+function threadView(){return`<button class="ghost" data-go="inbox">‹ Messages</button><h2>${esc(S.other.name)}</h2><p class="sub">Meet in a public place first. Never pay before visiting.</p>
+ <div class="msgs" id="msgs"></div><div class="send"><input type="text" id="msg" placeholder="Write a message" maxlength="1000" aria-label="Message"><button class="mini" data-act="send">Send</button></div>
+ <p style="margin:12px 0 0"><button class="mini" data-act="meet">Suggest a meet-up</button></p>
+ <p style="margin:8px 0 0"><button class="ghost" data-act="report" data-id="${esc(S.other.id)}" data-name="${esc(S.other.name)}" data-lid="">Report</button> <button class="ghost" data-act="block" data-id="${esc(S.other.id)}" data-name="${esc(S.other.name)}">${S.cb===S.other.id?"Tap again to block":"Block"}</button></p>`}
+function profileView(){return S.hasProfile&&!S.editing?profileCard():profileForm()}
+function strength(){const m=S.me,it=[["Add a profile photo",25,!!m.avatar,"e"],["Write a short bio",15,!!m.bio,"e"],["Share your location",15,m.lat!=null,"e"],["Get ID verified",25,m.verified,"v"]];return{pct:20+it.filter(x=>x[2]).reduce((t,x)=>t+x[1],0),todo:it.filter(x=>!x[2])}}
+function profileCard(){const m=S.me,g={woman:"Woman",man:"Man",other:"Other"}[m.gender]||"",st=strength(),l=document.documentElement.dataset.theme==="light";
+ return`${demo()}<div class="panel pc"><div class="cv">${dd("house","","right:18px;top:14px;width:52px;height:52px")}${dd("star","","left:20px;top:20px;width:22px;height:22px")}${dd("heart","","right:86px;top:46px;width:18px;height:18px")}</div>
+ <div class="bd">${avEl({name:m.name,avatar:m.avatar},"l")}<div class="nm">${esc(m.name)}${m.verified?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="ID verified"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>`:""}</div>
+ <div class="tg"><span>${esc(m.age)} yrs</span>${g?`<span>${g}</span>`:""}${m.city?`<span>${esc(m.city)}</span>`:""}</div>${m.bio?`<p class="sub" style="margin:12px 0 0">“${esc(m.bio)}”</p>`:""}
+ <div class="str"><span>Profile strength</span><b>${st.pct}%</b></div><div class="meter"><i style="width:${st.pct}%"></i></div>
+ ${st.todo.length?`<div class="todo">${st.todo.map(x=>`<button ${x[3]==="v"?'data-go="post"':'data-act="edit"'}>+ ${x[0]}</button>`).join("")}</div>`:`<p class="sub" style="margin:12px 0 0">Your profile is complete.</p>`}</div></div>
+ <div class="grid2"><div class="cell"><span>Monthly budget</span><b>₹${m.budget-2}–${m.budget+3}K</b></div><div class="cell"><span>Bedtime</span><b>${sl(m.sleep)}</b></div><div class="cell"><span>Cleans the kitchen</span><b>${CLEAN[m.clean]}</b></div>
+ <div class="cell"><span>Smokes</span><b>${m.smoke?"Yes":"No"}</b></div><div class="cell"><span>Okay with pets</span><b>${m.pets?"Yes":"No"}</b></div><div class="cell"><span>Location</span><b>${m.lat!=null?"Saved on this phone":"Not set"}</b></div></div>
+ <div class="panel"><div class="lb"><span>Account</span></div>${LIVE?`<div class="who" style="justify-content:space-between"><div><h3>Signed in</h3><div class="sub">${esc(S.email||(S.phone?"Phone +"+S.phone.slice(0,2)+" ••••••"+S.phone.slice(-4):"Your account"))} (private)</div></div><button class="mini" data-act="out">Sign out</button></div><p style="margin:12px 0 0"><button class="mini" data-act="acct">Manage login: email, phone, password</button></p>`:`<h3>Demo mode</h3><p class="sub" style="margin:4px 0 10px">Real sign-up and sign-in (email, phone or password, by Clerk) turn on when you add your Clerk and Supabase keys.</p><button class="mini" data-act="previewlogin">Preview login screen</button>`}</div>
+ <button class="cta" data-act="edit">Edit profile</button>
+ <p style="margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="mini" data-act="theme">${l?"Switch to dark theme":"Switch to light theme"}</button>${S.isAdmin?`<button class="mini" data-go="admin">Admin: verification requests</button>`:""}</p>
+ <p style="margin:10px 0 0"><button class="ghost" data-act="delacc">${S.dc?"Tap again to delete everything":"Delete my account"}</button></p>
+ <p class="sub"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>`}
+function profileForm(){const m=S.me,dirty=ls.get("fm_draft_me");return`${demo()}<h1>${S.hasProfile?"Edit your profile":"Create your profile"}</h1>
+ <p class="lead">${m.verified?'<span class="badge y">ID verified</span>':"Not verified yet. Verify from the Post tab."}${dirty?' <span class="badge n">Unsaved changes</span>':""}</p>
+ <div class="ava">${avEl({name:m.name||"?",avatar:m.avatar},"l")}<div><label class="mini" for="avf" style="cursor:pointer">${m.avatar?"Change photo":"Add profile photo"}</label><input id="avf" type="file" accept="image/*" hidden><p class="sub" style="margin:6px 0 0">A clear face photo builds trust.</p></div></div>
+ <div class="panel"><div class="lb"><span>About you</span></div>${inp("me","name",m.name,"First name","text",'maxlength="60"')}${inp("me","age",m.age,"Age","number",'min="18" max="80"')}
+  <div class="lb"><span>I am</span></div>${chips("me","gender",[["Woman","woman"],["Man","man"],["Other","other"]],m.gender)}<div style="height:8px"></div>
+  ${inp("me","city",m.city,"Your city","text",'maxlength="60" list="cl"')}<datalist id="cl">${CITIES.map(c=>`<option value="${c.n}">`).join("")}</datalist>${inp("me","bio",m.bio,"One line about your habits","text",'maxlength="200"')}
+  
+  ${locBtn("locM")}<p class="sub" style="margin:8px 0 0">${m.lat!=null?"Location saved (accurate to about 1 km).":"Used to show how far places are. You can also just type your city."}</p>${locMsg()}</div>
+ <div class="panel"><div class="lb"><span>Monthly budget</span><b id="bv">₹${m.budget-2}–${m.budget+3}K</b></div><input type="range" min="3" max="35" value="${m.budget}" id="bud" aria-label="Monthly budget in thousands"></div>
+ <div class="panel"><div class="lb"><span>Bedtime</span></div>${chips("me","sleep",SLEEP,m.sleep,COLS[2])}<div class="lb" style="margin-top:10px"><span>Cleans the kitchen</span></div>${chips("me","clean",CLEAN.map((c,i)=>[c,i]),m.clean,COLS[3])}
+  <div class="lb" style="margin-top:10px"><span>Smokes</span></div>${chips("me","smoke",[["No",0],["Yes",1]],m.smoke,COLS[5])}<div class="lb" style="margin-top:10px"><span>Okay with pets</span></div>${chips("me","pets",[["Yes",1],["No",0]],m.pets,COLS[4])}</div>
+ ${S.blocked.length?`<div class="panel"><div class="lb"><span>Blocked people</span></div>${S.blocked.map(b=>`<div class="who" style="justify-content:space-between;margin-bottom:6px"><span>${esc(b.name)}</span><button class="mini" data-act="unblock" data-id="${esc(b.id)}">Unblock</button></div>`).join("")}</div>`:""}
+ ${err()}<button class="cta" data-act="save" ${S.busy?"disabled":""}>${S.busy?"Saving…":"Save profile"}</button>${S.hasProfile?`<button class="ghost" data-act="cancel" style="width:100%">Cancel</button>`:""}
+ ${S.isAdmin?`<button class="mini" data-go="admin" style="margin-top:12px">Admin: verification requests</button>`:""}
+ <p style="margin:14px 0 0">${sb?`<button class="ghost" data-act="out">Sign out</button> `:""}<button class="ghost" data-act="delacc">${S.dc?"Tap again to delete everything":"Delete my account"}</button></p>
+ <p class="sub"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>`}
+function paintMsgs(){const e=$("#msgs");if(!e)return;e.innerHTML=S.msgs.length?S.msgs.map(m=>`<div class="m ${m.me?"me":"o"}">${esc(m.body)}</div>`).join(""):`<div class="sub">Say hi to start the conversation.</div>`;e.scrollTop=e.scrollHeight}
+async function refresh(){if(S.view!=="thread")return;S.msgs=await loadMsgs(S.other.id);paintMsgs()}
+setInterval(()=>{if(sb&&S.view==="thread")refresh()},4000);
+function render(){if(mounted){try{window.Clerk.unmountSignIn(mounted)}catch{}mounted=null}const v=S.view,m=$("#main"),nav=$("#nav"),tab=v==="detail"?"explore":v==="thread"?"inbox":["about","safety"].includes(v)?"home":["report","admin"].includes(v)?"profile":v==="city"?S.back:v;
+ const V={boot:()=>`<div style="padding-top:8px">${skel(3)}</div>`,auth:authView,fatal:fatalView,home:homeView,explore:exploreView,city:cityView,detail:detailView,post:postView,inbox:inboxView,thread:threadView,profile:profileView,report:reportView,admin:adminView,about:aboutView,safety:safetyView};
+ m.className=S.anim?"anim":"";S.anim=false;m.innerHTML=(V[v]||V.home)();nav.hidden=v==="auth"||v==="boot"||v==="fatal";
+ nav.innerHTML=[["home","Home",I.home],["explore","Explore",I.search],["post","Post",I.plus],["inbox","Chats",I.chat],["profile","Profile",I.user]].map(([k,t,i])=>`<button data-go="${k}" aria-current="${tab===k}">${i}${t}</button>`).join("");
+ const hl=$("#help"),ch=contactHref();hl.hidden=!(ch&&["home","explore","profile"].includes(v));if(ch){hl.href=ch;hl.innerHTML=I.help}
+ const b=$("#bud");if(b)b.oninput=e=>{S.me.budget=+e.target.value;$("#bv").textContent="₹"+(S.me.budget-2)+"–"+(S.me.budget+3)+"K";persist()};
+ const q=$("#q");if(q)q.oninput=e=>{S.q=e.target.value;const p=e.target.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(p,p)};
+ const ph=$("#ph");if(ph)ph.onchange=addPhotos;
+ const av=$("#avf");if(av)av.onchange=async e=>{try{readForm();S.me.avBlob=await toJpeg(e.target.files[0],400,true);S.me.avatar=URL.createObjectURL(S.me.avBlob);S.err=""}catch(x){S.err=x.message}keep(()=>{})};
+  if(v==="thread")paintMsgs();mountAuth()}
+function readForm(){document.querySelectorAll("[data-f]").forEach(e=>{const o=e.dataset.o==="me"?S.me:e.dataset.o==="r"?S.rep:e.dataset.o==="v"?S.vform:S.draft;if(o)o[e.dataset.f]=e.value})}
+function persist(){if(S.view==="profile")ls.set("fm_draft_me",pick(S.me,ED));else if(S.view==="post"&&S.draft)ls.set("fm_draft_list",pick(S.draft,LD))}
+const keep=f=>{const y=$("#main").scrollTop;f();render();$("#main").scrollTop=y};
+async function addPhotos(e){readForm();const d=S.draft;try{for(const f of [...e.target.files].slice(0,5-d.photos.length)){const b=await toJpeg(f,1200);d.photos.push({blob:b,url:URL.createObjectURL(b)})}S.err=""}catch(x){S.err=x.message}keep(()=>{})}
+const here=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error("This device cannot share location. Type your location instead."));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),er=>no(new Error(er.code===1?"Location permission was denied. Allow it in your phone settings, or type your location instead.":er.code===3?"Finding your location took too long. Turn on GPS, move near a window, and try again.":"Could not find your location. Turn on location (GPS) and try again.")),{enableHighAccuracy:true,timeout:15000,maximumAge:0})});
+function confirmModal(title,text,yes,no){return new Promise(res=>{const o=document.createElement("div");o.className="modal";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
+ o.innerHTML=`<div class="sheet"><div class="ico2">${I.pin}</div><h2>${esc(title)}</h2><p class="sub" style="margin:8px 0 16px">${esc(text)}</p><button class="cta" data-m="1">${esc(yes)}</button><button class="ghost" style="width:100%" data-m="0">${esc(no)}</button></div>`;
+ o.onclick=e=>{const b=e.target.closest("[data-m]");if(b||e.target===o){o.remove();res(!!b&&b.dataset.m==="1")}};const esk=e=>{if(e.key==="Escape"){document.removeEventListener("keydown",esk);o.remove();res(false)}};document.addEventListener("keydown",esk);document.body.appendChild(o);o.querySelector('[data-m="1"]').focus()})}
+async function getCoords(){let st="prompt";try{st=(await navigator.permissions.query({name:"geolocation"})).state}catch{}
+ if(st==="denied")throw new Error("Location is turned off for this app. Open your phone Settings, find this app or your browser, allow Location, then try again. Or type your location instead.");
+ if(st==="prompt"&&!(await confirmModal("Allow location access?","We use your location only to find places near you and to fill in your area. Your phone will ask for permission next.","Allow","Not now")))throw new Error("No problem. You can type your city and area instead.");
+ S.locBusy=true;keep(()=>{});return await here()}
+const GC=ls.get("fm_gc")||{};let gcLast=0;
+async function gfetch(u){if(GC[u])return GC[u];const w=Math.max(0,gcLast+1100-Date.now());if(w)await new Promise(r=>setTimeout(r,w));gcLast=Date.now();
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);try{const r=await fetch(u,{signal:c.signal,headers:{Accept:"application/json"}});if(!r.ok)throw new Error("geo "+r.status);const j=await r.json();GC[u]=j;const ks=Object.keys(GC);if(ks.length>40)delete GC[ks[0]];ls.set("fm_gc",GC);return j}finally{clearTimeout(t)}}
+const ALIAS={gurugram:"Gurgaon",bangalore:"Bengaluru","new delhi":"Delhi",allahabad:"Prayagraj",mysore:"Mysuru",trivandrum:"Thiruvananthapuram",vizag:"Visakhapatnam",calcutta:"Kolkata",bombay:"Mumbai",madras:"Chennai"};
+async function place(lat,lng){let g=null;try{const j=await gfetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&addressdetails=1&accept-language=en&lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}`),a=j.address||{};
+ g={area:a.suburb||a.neighbourhood||a.quarter||a.city_district||a.residential||a.village||a.hamlet||"",city:a.city||a.town||a.municipality||a.state_district||a.county||""}}catch{}
+ const n=nearest(lat,lng);let city=g&&g.city?g.city:(n.d<=60?n.c.n:"");city=ALIAS[city.toLowerCase()]||(CITIES.find(c=>c.n.toLowerCase()===city.toLowerCase())||{n:city}).n;return{city,area:g?g.area:""}}
+async function fwdGeo(q){const j=await gfetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&q=${encodeURIComponent(q)}`);return j&&j[0]?{lat:+j[0].lat,lng:+j[0].lon}:null}
+const locBtn=a=>`<button class="mini" data-act="${a}" ${S.locBusy?"disabled":""}>${S.locBusy?"Finding your location…":"Use my current location"}</button>`;
+const locMsg=()=>(S.lerr?`<p class="err" role="alert">${esc(S.lerr)}</p>`:"")+(S.det?`<p class="sub" style="margin:8px 0 0">${esc(S.det)}</p>`:"");
+function setCity(c){S.city=c;ls.set("fm_city",c)}
+async function go(v,rp){if((S.view==="profile"&&(S.editing||!S.hasProfile))||S.view==="post")readForm();if(v==="city")S.back=S.view==="city"?S.back:S.view;S.view=v;S.err="";S.lerr="";S.det="";S.anim=true;S.saved=false;
+ try{if(v==="inbox")await loadInbox();if(v==="explore"||v==="home"){if(sb&&!S.L.length){S.loading=true;render()}S.L=await loadL();S.anim=true}if(v==="admin")S.reqs=await loadReq()}catch(x){S.note="Could not load. Check your internet and try again."}S.loading=false;
+ (rp?hrep:hpush)();render();$("#main").scrollTop=0}
+document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.f){clearTimeout(go.t);go.t=setTimeout(()=>{readForm();persist()},300)}});
+document.addEventListener("click",async e=>{
+ const t=e.target,g=t.closest("[data-go]"),o=t.closest("[data-open]"),c=t.closest(".chip[data-k]"),a=t.closest("[data-act]"),m=t.closest("[data-msg]"),r=t.closest("[data-rm]"),ct=t.closest("[data-city]"),kd=t.closest("[data-kind]"),ck=t.closest("[data-ck]");
+ if(g){if(g.classList.contains("ghost")&&/^‹/.test(g.textContent.trim())&&S.i>0){history.back();return}return go(g.dataset.go)}
+ if(ct){setCity(ct.dataset.city);S.note=ct.dataset.city?"Showing places in "+ct.dataset.city:"Showing all of India";return go(S.view==="city"?"explore":S.view==="home"?"explore":S.view)}
+ if(ck){const [cc,kk]=ck.dataset.ck.split("|");setCity(cc);S.kind=kk;S.note="Showing "+(kk==="PG"?"PGs":"flats")+" in "+cc;return go("explore")}
+ if(kd){S.kind=kd.dataset.kind;return go("explore")}
+ if(o){S.note="";S.cb=null;S.sel=o.dataset.open;S.view="detail";S.anim=true;hpush();render();$("#main").scrollTop=0;return}
+ if(r){readForm();S.draft.photos.splice(+r.dataset.rm,1);return keep(()=>{})}
+ if(m){S.other={id:m.dataset.msg,name:m.dataset.name};S.view="thread";S.msgs=[];hpush();render();refresh();return}
+ if(c){const k=c.dataset.k,vl=c.dataset.v,ob=c.dataset.o;if(ob!=="s")readForm();const tg=ob==="s"?S:ob==="me"?S.me:ob==="r"?S.rep:S.draft;tg[k]=["sleep","clean","smoke","pets"].includes(k)?+vl:vl;if(ob!=="s")persist();return keep(()=>{})}
+ if(!a)return;const act=a.dataset.act;
+ try{
+  if(act==="reload"){location.reload()}
+  else if(act==="out"){await window.Clerk.signOut();["fm_cache","fm_draft_me","fm_draft_list","fm_loc","fm_gc"].forEach(ls.del);location.hash="";location.reload()}
+  else if(act==="acct"){window.Clerk.openUserProfile({appearance:clerkLook()})}
+  else if(act==="delacc"){if(!S.dc){S.dc=true;return keep(()=>{})}
+   if(sb){await wipeFiles();const {error}=await sb.rpc("delete_my_data");if(error)throw error;
+    try{await window.Clerk.user.delete()}catch{S.dc=false;S.err="Your profile and listing were deleted. To remove your sign-in too, use Manage login and delete it there.";return render()}}
+   ["fm_cache","fm_draft_me","fm_draft_list","fm_city","fm_loc","fm_gc"].forEach(ls.del);location.hash="";location.reload()}
+  else if(act==="locate"||act==="locM"||act==="locD"){readForm();S.lerr="";S.det="";
+   try{const p=await getCoords(),la=p.latitude,lo=p.longitude,pl=await place(la,lo),txt=pl.city?(pl.area?pl.area+", ":"")+pl.city:"";
+    if(act==="locD"){const d=S.draft;d.lat=+la.toFixed(5);d.lng=+lo.toFixed(5);d.locSrc="gps";if(pl.city)d.city=pl.city;if(pl.area&&!(d.locality||"").trim())d.locality=pl.area;S.det=txt?"Detected: "+txt+". You can edit the fields below.":"Position saved. Type your area below.";persist()}
+    else{S.me.lat=+la.toFixed(2);S.me.lng=+lo.toFixed(2);ls.set("fm_loc",{lat:S.me.lat,lng:S.me.lng});if(pl.city){setCity(pl.city);if(!(S.me.city||"").trim())S.me.city=pl.city}S.det=txt?"Detected: "+txt:"Position saved.";persist();
+     if(act==="locate"){if(pl.city){S.note="You are in "+txt+". Showing places here.";S.locBusy=false;return go("explore")}S.lerr="We found your position but not your city. Type it below."}}
+   }catch(x){S.lerr=x.message}
+   S.locBusy=false;keep(()=>{})}
+  else if(act==="setcity"){const v=($("#cin").value||"").trim(),f=CITIES.find(c=>c.n.toLowerCase()===v.toLowerCase());if(!v){S.err="Type a city name.";return render()}setCity(f?f.n:v);S.note="Showing places in "+(f?f.n:v);await go("explore")}
+  else if(act==="save"){readForm();const m=S.me;if(!m.name.trim())return(S.err="Add your first name.",render());if(!m.gender)return(S.err="Choose how you identify. It is used for women-only and men-only listings.",render());
+   if(!(m.age>=18&&m.age<=80))return(S.err="Age must be between 18 and 80.",render());if(!m.city.trim())return(S.err="Add your city so we can show nearby places.",render());
+   S.busy=true;S.err="";render();await saveMe();S.busy=false;S.editing=false;if(!S.city)setCity(m.city.trim());await go("profile",true);toast("Profile saved")}
+  else if(act==="previewlogin"){S.view="auth";S.step="phone";hpush();render()}
+  else if(act==="theme"){const n=document.documentElement.dataset.theme==="light"?"dark":"light";ls.set("fm_theme",n);applyTheme(n);keep(()=>{})}
+  else if(act==="edit"){S.editing=true;S.saved=false;S.anim=true;hrep();render();$("#main").scrollTop=0}
+  else if(act==="cancel"){ls.del("fm_draft_me");const c=ls.get("fm_cache");if(c)Object.assign(S.me,c.me);S.me.avatar=S.avSaved;S.me.avBlob=null;S.editing=false;S.err="";S.anim=true;hrep();render();$("#main").scrollTop=0}
+  else if(act==="askver"){if(!S.hasProfile)return(S.err="Save your profile first.",render());if(!S.me.avatar)return(S.err="Add a profile photo in your Profile first.",render());readForm();const wa=(S.vform.wa||"").replace(/\D/g,"");if(!/^[6-9]\d{9}$/.test(wa))return(S.err="Enter your 10-digit WhatsApp number.",render());
+   S.busy=true;S.err="";render();if(sb){const {error}=await sb.from("verification_requests").insert({user_id:S.uid,phone:"91"+wa});if(error&&error.code!=="23505")throw error}
+   S.vs="pending";S.busy=false;render()}
+  else if(act==="chk"){if(sb){const {data}=await sb.from("profiles").select("verified").eq("id",S.uid).single();if(data&&data.verified){S.me.verified=true;S.vs="verified"}}S.note=S.me.verified?"You are verified.":"Still waiting for approval.";render()}
+  else if(act==="demoverify"){S.me.verified=true;S.vs="verified";render()}
+  else if(act==="approve"||act==="reject"){if(sb){const {error}=await sb.rpc(act==="approve"?"approve_user":"reject_user",{target:a.dataset.id});if(error)throw error}
+   S.reqs=S.reqs.filter(x=>x.user_id!==a.dataset.id);render()}
+  else if(act==="publish"){readForm();const d=S.draft;
+   if(d.title.trim().length<3||!d.city.trim()||!d.locality.trim())return(S.err="Add a title, city and area.",render());
+   if((d.fw==="women"&&S.me.gender!=="woman")||(d.fw==="men"&&S.me.gender!=="man"))return(S.err="Women-only or men-only listings need a matching gender on your profile.",render());
+   if(!(d.rent>=500)||!(d.vac>=1))return(S.err="Enter a valid rent and number of vacant spots.",render());
+   if(!d.photos.length)return(S.err="Add at least one photo so people can recognise the place.",render());
+   S.busy=true;S.err="";render();if(d.lat==null){try{const g=await fwdGeo(`${d.locality}, ${d.city}, India`);if(g){d.lat=+g.lat.toFixed(4);d.lng=+g.lng.toFixed(4);d.locSrc="addr"}}catch{}}await saveListing();S.busy=false;S.draft=null;S.note="Your listing is live.";await go("explore")}
+  else if(act==="removeL"){await removeL();await go("explore")}
+  else if(act==="send"){const i=$("#msg"),v=i.value.trim();if(!v)return;i.value="";await sendMsg(S.other.id,v);await refresh()}
+  else if(act==="meet"){await sendMsg(S.other.id,"Would you like to meet at the place this weekend?");await refresh()}
+  else if(act==="report"){S.rep={id:a.dataset.id,name:a.dataset.name,lid:a.dataset.lid,reason:"",details:"",back:S.view};S.view="report";S.err="";hpush();render();$("#main").scrollTop=0}
+  else if(act==="sendreport"){readForm();const r=S.rep;S.busy=true;S.err="";render();
+   if(sb){const {error}=await sb.from("reports").insert({reporter:S.uid,reported:r.id,listing_id:r.lid||null,reason:r.reason,details:(r.details||"").trim()||null});if(error&&error.code!=="23505")throw error}
+   S.busy=false;S.rep=null;S.note="Thanks. Your report was sent privately.";await go("explore")}
+  else if(act==="block"){const id=a.dataset.id;if(S.cb!==id){S.cb=id;return keep(()=>{})}
+   if(sb){const {error}=await sb.from("blocks").insert({blocker:S.uid,blocked:id});if(error&&error.code!=="23505")throw error}
+   if(!blk(id))S.blocked.push({id,name:a.dataset.name});S.cb=null;S.note=a.dataset.name+" is blocked. You will not see each other.";await go("explore")}
+  else if(act==="unblock"){if(sb){const {error}=await sb.from("blocks").delete().eq("blocker",S.uid).eq("blocked",a.dataset.id);if(error)throw error}
+   S.blocked=S.blocked.filter(b=>b.id!==a.dataset.id);S.L=await loadL();keep(()=>{})}
+ }catch(x){S.busy=false;S.err="Something went wrong. "+(x.message||"Try again.");render()}});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const i=e.target.id;if(i==="msg")document.querySelector('[data-act="send"]').click();
+ if(i==="hq"){S.q=e.target.value;go("explore")}});
+async function afterLogin(h){
+ await Promise.all([loadBlocks(),loadAdmin()]);
+ const {data}=await sb.from("profiles").select("*").eq("id",S.uid).maybeSingle();S.hasProfile=!!data;
+ if(!data&&!S.me.name&&window.Clerk&&window.Clerk.user)S.me.name=window.Clerk.user.firstName||"";
+ if(data){const p=applyRow(data);
+  ls.set("fm_cache",{uid:S.uid,me:pick(S.me,ED)});
+  if(!p.verified){const r=await sb.from("verification_requests").select("user_id").eq("user_id",S.uid).maybeSingle();S.vs=r.data?"pending":"none"}else S.vs="verified"}
+ const dr=ls.get("fm_draft_me");if(dr)Object.assign(S.me,dr);S.editing=!!dr;
+ if(!S.city&&S.me.city)setCity(S.me.city);
+ S.L=await loadL();S.view=data?(OK.includes(h)?h:"home"):"profile";hrep();render()}
+async function startSession(h){const u=window.Clerk.user;S.uid=u.id;S.phone=(u.primaryPhoneNumber&&u.primaryPhoneNumber.phoneNumber||"").replace(/\D/g,"");S.email=u.primaryEmailAddress?u.primaryEmailAddress.emailAddress:"";if(S.phone.length>=10)S.vform.wa=S.phone.slice(-10);
+ try{await afterLogin(h)}catch(x){S.view="fatal";S.err="We could not load your account. Check your internet and the Supabase settings. ("+(x.message||"error")+")";render()}}
+(async function boot(){
+ S.city=ls.get("fm_city")||"";const h=location.hash.slice(1),L0=ls.get("fm_loc");if(L0){S.me.lat=L0.lat;S.me.lng=L0.lng}render();
+ try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch{}
+ if(!LIVE){const c=ls.get("fm_cache");if(c){Object.assign(S.me,c.me);S.hasProfile=true;S.avSaved=S.me.avatar}else S.me.name="";const dr=ls.get("fm_draft_me");if(dr)Object.assign(S.me,dr);S.editing=!!dr;S.isAdmin=true;S.L=await loadL();S.view=OK.includes(h)?h:"home";if(!S.city&&S.me.city)S.city=S.me.city;hrep();return render()}
+ if(!window.supabase){S.view="fatal";S.err="The database library could not load. Check your internet connection.";return render()}
+ try{await loadClerk()}catch(x){S.view="fatal";S.err=x.message;return render()}
+ sb=window.supabase.createClient(CFG.url,CFG.key,{accessToken:clerkToken});
+ window.Clerk.addListener(({user})=>{if(user&&!S.uid&&S.view==="auth")startSession("");if(!user&&S.uid)location.reload()});
+ if(!window.Clerk.isSignedIn){S.view="auth";return render()}
+ await startSession(h)})();
+</script>
+</body>
+</html>
