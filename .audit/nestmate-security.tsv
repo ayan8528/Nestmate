@@ -1,0 +1,7 @@
+ts	phase	decision	why	evidence	result
+2026-12-09T12:00:42+05:30	start	scoped the audit to the static PWA, committed Git history, and supplied Supabase schema	needed a falsifiable baseline before changing security-sensitive code	git log -5; supabase-setup.sql	identified client, hosting, and database workstreams
+2026-12-09T12:00:42+05:30	baseline	found no committed secret patterns in current Git history	the current repository contains only publishable placeholders and no private keys	git log -p --all	VERIFIED
+2026-12-09T12:00:42+05:30	hardening	added repository secret guardrails and a rerunnable audit script	static hosting has no build-time secret injection and needs explicit checks	.gitignore; .env.example; scripts/security-audit.ps1	VERIFIED
+2026-12-09T12:00:42+05:30	hardening	added stronger response headers and demo admin-route guards	reduce browser attack surface and prevent demo UI from implying real admin authority	_headers; index.html	VERIFIED
+2026-12-09T12:00:42+05:30	hardening	rounded listing coordinates in the client and supplied a server-side Supabase patch	exact coordinates are sensitive and client-only checks are bypassable	index.html; SUPABASE_SECURITY_PATCH.sql	open until SQL patch is applied in Supabase
+2026-12-09T12:00:42+05:30	verify	ran static audit, diff check, and JavaScript parse check	checked the real changed files after the unit	pwsh scripts/security-audit.ps1; git diff --check; node parse	VERIFIED

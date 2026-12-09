@@ -192,7 +192,8 @@ const skel=n=>`<div class="sk" style="height:34px;width:46%;margin-bottom:16px">
 const km=(a,b)=>{if(a.lat==null||b.lat==null)return null;const r=x=>x*Math.PI/180,h=Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lng-a.lng)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 const nearest=(lat,lng)=>{let b=null,bd=1e9;for(const c of CITIES){const d=km({lat,lng},c);if(d<bd){bd=d;b=c}}return{c:b,d:bd}};
 const fromRow=r=>({id:r.id,name:r.name,age:r.age,city:r.city||"",lat:r.lat==null?null:+r.lat,lng:r.lng==null?null:+r.lng,sleep:r.sleep,clean:r.clean,smoke:r.smoke,pets:r.pets,bio:r.bio||"",verified:!!r.verified,gender:r.gender||"",avatar:r.avatar_url||"",lo:r.budget_min,hi:r.budget_max});
-const fromL=r=>({id:r.id,owner:r.owner,title:r.title,kind:r.kind,city:r.city,locality:r.locality,landmark:r.landmark||"",lat:r.lat,lng:r.lng,rent:r.rent,vac:r.vacancies,desc:r.description||"",photos:r.photos||[],fw:r.for_whom||"any",p:r.profile?fromRow(r.profile):{name:"?",verified:false}});
+ const approxCoord=n=>n==null?null:+Number(n).toFixed(2);
+ const fromL=r=>({id:r.id,owner:r.owner,title:r.title,kind:r.kind,city:r.city,locality:r.locality,landmark:r.landmark||"",lat:approxCoord(r.lat),lng:approxCoord(r.lng),rent:r.rent,vac:r.vacancies,desc:r.description||"",photos:r.photos||[],fw:r.for_whom||"any",p:r.profile?fromRow(r.profile):{name:"?",verified:false}});
 const avEl=(p,c="")=>`<div class="av ${c}" style="background:${COLS[(p.name||"?").length%6]}">${url(p.avatar)?`<img src="${url(p.avatar)}" alt="">`:esc((p.name||"?")[0])}</div>`;
 // ---------- data ----------
 async function loadL(){
@@ -210,13 +211,13 @@ async function saveMe(){const m=S.me;
   const {error}=await sb.from("profiles").upsert({id:S.uid,name:m.name.trim(),age:+m.age,gender:m.gender||null,city:m.city.trim(),budget_min:m.budget-2,budget_max:m.budget+3,sleep:m.sleep,clean:m.clean,smoke:m.smoke,pets:m.pets,bio:m.bio.trim(),avatar_url:av});if(error)throw error;
   const rb=await sb.from("profiles").select("*").eq("id",S.uid).single();if(rb.error||!rb.data)throw new Error("We could not confirm the save. Check your internet and try again.");applyRow(rb.data)}
  S.hasProfile=true;S.avSaved=m.avatar;ls.del("fm_draft_me");ls.set("fm_cache",{uid:S.uid||"demo",me:pick(m,ED)})}
-const toJpeg=(file,max,sq)=>new Promise((ok,no)=>{if(!/^image\//.test(file.type))return no(new Error("Choose an image file."));const i=new Image(),u=URL.createObjectURL(file);
+ const toJpeg=(file,max,sq)=>new Promise((ok,no)=>{if(!/^image\//.test(file.type)||file.size>10*1024*1024)return no(new Error("Choose an image under 10 MB."));const i=new Image(),u=URL.createObjectURL(file);
  i.onload=()=>{let sx=0,sy=0,sw=i.width,sh=i.height;if(sq){const s=Math.min(sw,sh);sx=(sw-s)/2;sy=(sh-s)/2;sw=sh=s}const k=Math.min(1,max/Math.max(sw,sh)),c=document.createElement("canvas");c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext("2d").drawImage(i,sx,sy,sw,sh,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error("Could not read that image.")),"image/jpeg",.82)};
  i.onerror=()=>no(new Error("Could not read that image."));i.src=u});
 async function saveListing(){const d=S.draft,photos=[];
  for(const p of d.photos){if(!p.blob||!sb){photos.push(p.url);continue}
   const path=`${S.uid}/${crypto.randomUUID()}.jpg`,{error}=await sb.storage.from("listing-photos").upload(path,p.blob,{contentType:"image/jpeg"});if(error)throw error;photos.push(sb.storage.from("listing-photos").getPublicUrl(path).data.publicUrl)}
- const row={owner:S.uid||"me",kind:d.kind,title:d.title.trim(),city:d.city.trim(),locality:d.locality.trim(),landmark:d.landmark.trim(),lat:d.lat,lng:d.lng,rent:+d.rent,vacancies:+d.vac,for_whom:d.fw||"any",description:d.desc.trim(),photos};
+  const row={owner:S.uid||"me",kind:d.kind,title:d.title.trim(),city:d.city.trim(),locality:d.locality.trim(),landmark:d.landmark.trim(),lat:approxCoord(d.lat),lng:approxCoord(d.lng),rent:+d.rent,vacancies:+d.vac,for_whom:d.fw||"any",description:d.desc.trim(),photos};
  if(sb){const {error}=await sb.from("listings").upsert(row,{onConflict:"owner"});if(error)throw error;
   const old=(S.myL?S.myL.photos:[]).filter(u=>!photos.includes(u)).map(pathOf).filter(x=>x&&x.startsWith(S.uid+"/"));if(old.length)sb.storage.from("listing-photos").remove(old).catch(()=>{})}
  else S.myL={id:"mine",owner:"me",title:row.title,kind:row.kind,city:row.city,locality:row.locality,landmark:row.landmark,lat:row.lat,lng:row.lng,rent:row.rent,vac:row.vacancies,desc:row.description,photos,fw:row.for_whom,p:{...S.me,id:"me",verified:true}};
@@ -233,7 +234,7 @@ async function loadInbox(){
  S.inbox=ids.map(id=>{const p=ps.find(x=>x.id===id)||{};return{id,name:p.name||"Member",ver:!!p.verified,av:p.avatar_url||"",last:seen[id]}})}
 async function loadBlocks(){const {data}=await sb.from("blocks").select("blocked");const ids=(data||[]).map(r=>r.blocked);let ps=[];if(ids.length){const r=await sb.from("profiles").select("id,name").in("id",ids);ps=r.data||[]}S.blocked=ids.map(id=>({id,name:(ps.find(p=>p.id===id)||{}).name||"Member"}))}
 async function loadAdmin(){const {data}=await sb.from("admins").select("user_id").eq("user_id",S.uid).maybeSingle();S.isAdmin=!!data}
-async function loadReq(){if(!sb)return S.reqs.length?S.reqs:[{user_id:"x1",phone:"919876543210",profile:{name:"Priya",city:"Lucknow",avatar_url:""}}];
+ async function loadReq(){if(!S.isAdmin)return [];if(!sb)return S.reqs.length?S.reqs:[{user_id:"x1",phone:"919876543210",profile:{name:"Priya",city:"Lucknow",avatar_url:""}}];
  const {data}=await sb.from("verification_requests").select("*, profile:profiles(name,city,avatar_url)").order("created_at");return data||[]}
 // ---------- scoring & visibility ----------
 function parts(l){const m=S.me,p=l.p,d=km(m,l),r=l.rent/1000,sd=Math.abs(m.sleep-p.sleep),cd=Math.abs(m.clean-p.clean);
@@ -346,7 +347,7 @@ function verifyView(){const v=S.vs;return`${dd("shield","f","right:16px;top:16px
  ${v==="pending"?`<p class="pill">Request sent. Waiting for approval.</p>${CFG.adminWa?`<a class="cta" href="${esc(waLink())}" target="_blank" rel="noopener noreferrer">Send ID on WhatsApp</a>`:`<p class="err">The admin WhatsApp number is not set yet.</p>`}<p style="margin:10px 0 0"><button class="mini" data-act="chk">Check my status</button></p>`
  :`<div class="panel"><div class="lb"><span>Your WhatsApp number</span></div><div class="ph"><span>+91</span>${inp("v","wa",S.vform.wa,"10-digit mobile number","tel",'inputmode="numeric" maxlength="10"')}</div><p class="sub" style="margin:0">Our team uses it to chat with you about your ID.</p></div>${err()}<button class="cta" data-act="askver" ${S.busy?"disabled":""}>Request verification</button>`}
  ${!sb&&v!=="verified"?`<p style="margin:14px 0 0"><button class="mini" data-act="demoverify">Demo only: approve me</button></p>`:""}`}
-function adminView(){return`<button class="ghost" data-go="profile">‹ Profile</button><h1>Verification requests</h1><p class="lead">Check the ID they sent on WhatsApp, then tap Approve.</p>`+
+ function adminView(){if(!S.isAdmin)return profileView();return`<button class="ghost" data-go="profile">‹ Profile</button><h1>Verification requests</h1><p class="lead">Check the ID they sent on WhatsApp, then tap Approve.</p>`+
  (S.reqs.length?S.reqs.map(r=>{const pr=r.profile||{};return`<div class="panel"><div class="who">${avEl({name:pr.name,avatar:pr.avatar_url})}<div style="flex:1"><h3>${esc(pr.name||"Member")}</h3><div class="sub">${esc(pr.city||"")} · +${esc(r.phone||"")}</div></div></div>
  <div style="display:flex;gap:8px;margin-top:12px"><button class="mini" data-act="approve" data-id="${esc(r.user_id)}">Approve</button><button class="mini" data-act="reject" data-id="${esc(r.user_id)}">Reject</button><a class="mini" href="https://wa.me/${esc(r.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div></div>`}).join(""):`<div class="panel empty">${dd("check","dr","--c:#3ddc97")}<h3>No pending requests</h3></div>`)}
 function reportView(){const r=S.rep;return`<button class="ghost" data-go="${r.back}">‹ Back</button><h1>Report ${esc(r.name)}</h1><p class="lead">Reports are private. A listing is hidden automatically after reports from several people.</p><div class="panel"><div class="lb"><span>What happened?</span></div>${chips("r","reason",[["Fake or misleading listing","fake"],["Asked for money or a deposit","scam"],["Harassment or unsafe behaviour","harass"],["Photos or location are wrong","wrong"],["Something else","other"]],r.reason)}<div class="lb" style="margin-top:10px"><span>Details (optional)</span></div><textarea data-o="r" data-f="details" maxlength="500" aria-label="Details">${esc(r.details)}</textarea></div>${err()}<button class="cta" data-act="sendreport" ${r.reason&&!S.busy?"":"disabled"}>Send report</button>`}
@@ -422,7 +423,7 @@ async function fwdGeo(q){const j=await gfetch(`https://nominatim.openstreetmap.o
 const locBtn=a=>`<button class="mini" data-act="${a}" ${S.locBusy?"disabled":""}>${S.locBusy?"Finding your location…":"Use my current location"}</button>`;
 const locMsg=()=>(S.lerr?`<p class="err" role="alert">${esc(S.lerr)}</p>`:"")+(S.det?`<p class="sub" style="margin:8px 0 0">${esc(S.det)}</p>`:"");
 function setCity(c){S.city=c;ls.set("fm_city",c)}
-async function go(v,rp){if((S.view==="profile"&&(S.editing||!S.hasProfile))||S.view==="post")readForm();if(v==="city")S.back=S.view==="city"?S.back:S.view;S.view=v;S.err="";S.lerr="";S.det="";S.anim=true;S.saved=false;
+ async function go(v,rp){if(v==="admin"&&!S.isAdmin){S.note="Admin access requires an authorized account.";v="profile"}if((S.view==="profile"&&(S.editing||!S.hasProfile))||S.view==="post")readForm();if(v==="city")S.back=S.view==="city"?S.back:S.view;S.view=v;S.err="";S.lerr="";S.det="";S.anim=true;S.saved=false;
  try{if(v==="inbox")await loadInbox();if(v==="explore"||v==="home"){if(sb&&!S.L.length){S.loading=true;render()}S.L=await loadL();S.anim=true}if(v==="admin")S.reqs=await loadReq()}catch(x){S.note="Could not load. Check your internet and try again."}S.loading=false;
  (rp?hrep:hpush)();render();$("#main").scrollTop=0}
 document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.f){clearTimeout(go.t);go.t=setTimeout(()=>{readForm();persist()},300)}});
@@ -447,7 +448,7 @@ document.addEventListener("click",async e=>{
    ["fm_cache","fm_draft_me","fm_draft_list","fm_city","fm_loc","fm_gc"].forEach(ls.del);location.hash="";location.reload()}
   else if(act==="locate"||act==="locM"||act==="locD"){readForm();S.lerr="";S.det="";
    try{const p=await getCoords(),la=p.latitude,lo=p.longitude,pl=await place(la,lo),txt=pl.city?(pl.area?pl.area+", ":"")+pl.city:"";
-    if(act==="locD"){const d=S.draft;d.lat=+la.toFixed(5);d.lng=+lo.toFixed(5);d.locSrc="gps";if(pl.city)d.city=pl.city;if(pl.area&&!(d.locality||"").trim())d.locality=pl.area;S.det=txt?"Detected: "+txt+". You can edit the fields below.":"Position saved. Type your area below.";persist()}
+    if(act==="locD"){const d=S.draft;d.lat=approxCoord(la);d.lng=approxCoord(lo);d.locSrc="gps";if(pl.city)d.city=pl.city;if(pl.area&&!(d.locality||"").trim())d.locality=pl.area;S.det=txt?"Detected: "+txt+". An approximate position will be used.":"Approximate position saved. Type your area below.";persist()}
     else{S.me.lat=+la.toFixed(2);S.me.lng=+lo.toFixed(2);ls.set("fm_loc",{lat:S.me.lat,lng:S.me.lng});if(pl.city){setCity(pl.city);if(!(S.me.city||"").trim())S.me.city=pl.city}S.det=txt?"Detected: "+txt:"Position saved.";persist();
      if(act==="locate"){if(pl.city){S.note="You are in "+txt+". Showing places here.";S.locBusy=false;return go("explore")}S.lerr="We found your position but not your city. Type it below."}}
    }catch(x){S.lerr=x.message}
@@ -465,7 +466,7 @@ document.addEventListener("click",async e=>{
    S.vs="pending";S.busy=false;render()}
   else if(act==="chk"){if(sb){const {data}=await sb.from("profiles").select("verified").eq("id",S.uid).single();if(data&&data.verified){S.me.verified=true;S.vs="verified"}}S.note=S.me.verified?"You are verified.":"Still waiting for approval.";render()}
   else if(act==="demoverify"){S.me.verified=true;S.vs="verified";render()}
-  else if(act==="approve"||act==="reject"){if(sb){const {error}=await sb.rpc(act==="approve"?"approve_user":"reject_user",{target:a.dataset.id});if(error)throw error}
+  else if(act==="approve"||act==="reject"){if(!S.isAdmin)throw new Error("Not authorized");if(sb){const {error}=await sb.rpc(act==="approve"?"approve_user":"reject_user",{target:a.dataset.id});if(error)throw error}
    S.reqs=S.reqs.filter(x=>x.user_id!==a.dataset.id);render()}
   else if(act==="publish"){readForm();const d=S.draft;
    if(d.title.trim().length<3||!d.city.trim()||!d.locality.trim())return(S.err="Add a title, city and area.",render());
@@ -503,7 +504,7 @@ async function startSession(h){const u=window.Clerk.user;S.uid=u.id;S.phone=(u.p
 (async function boot(){
  S.city=ls.get("fm_city")||"";const h=location.hash.slice(1),L0=ls.get("fm_loc");if(L0){S.me.lat=L0.lat;S.me.lng=L0.lng}render();
  try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch{}
- if(!LIVE){const c=ls.get("fm_cache");if(c){Object.assign(S.me,c.me);S.hasProfile=true;S.avSaved=S.me.avatar}else S.me.name="";const dr=ls.get("fm_draft_me");if(dr)Object.assign(S.me,dr);S.editing=!!dr;S.isAdmin=true;S.L=await loadL();S.view=OK.includes(h)?h:"home";if(!S.city&&S.me.city)S.city=S.me.city;hrep();return render()}
+  if(!LIVE){const c=ls.get("fm_cache");if(c){Object.assign(S.me,c.me);S.hasProfile=true;S.avSaved=S.me.avatar}else S.me.name="";const dr=ls.get("fm_draft_me");if(dr)Object.assign(S.me,dr);S.editing=!!dr;S.isAdmin=false;S.L=await loadL();S.view=OK.includes(h)&&h!=="admin"?h:"home";if(!S.city&&S.me.city)S.city=S.me.city;hrep();return render()}
  if(!window.supabase){S.view="fatal";S.err="The database library could not load. Check your internet connection.";return render()}
  try{await loadClerk()}catch(x){S.view="fatal";S.err=x.message;return render()}
  sb=window.supabase.createClient(CFG.url,CFG.key,{accessToken:clerkToken});
