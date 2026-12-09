@@ -198,9 +198,11 @@ const avEl=(p,c="")=>`<div class="av ${c}" style="background:${COLS[(p.name||"?"
 // ---------- data ----------
 async function loadL(){
  if(!sb)return S.myL?[S.myL,...DM]:DM;
- let q=sb.from("listings").select("*, profile:profiles(*)").eq("active",true).order("created_at",{ascending:false}).limit(200);
+  const listingFields="id,owner,kind,for_whom,title,city,locality,landmark,lat,lng,rent,vacancies,description,photos,active,created_at";
+  const profileFields="id,name,age,gender,city,sleep,clean,smoke,pets,bio,avatar_url,verified,budget_min,budget_max";
+  let q=sb.from("listings").select(`${listingFields}, profile:profiles(${profileFields})`).eq("active",true).order("created_at",{ascending:false}).limit(200);
  if(S.city)q=q.ilike("city",S.city.replace(/[\\%_*]/g,m=>m==="*"?"":"\\"+m));
- const [a,b]=await Promise.all([q,sb.from("listings").select("*, profile:profiles(*)").eq("owner",S.uid).maybeSingle()]);
+  const [a,b]=await Promise.all([q,sb.from("listings").select(`${listingFields}, profile:profiles(${profileFields})`).eq("owner",S.uid).maybeSingle()]);
  if(a.error)throw a.error;
  const out=(a.data||[]).map(fromL);S.myL=b.data?fromL(b.data):null;
  if(S.myL&&!out.some(l=>l.id===S.myL.id)&&(!S.city||S.myL.city.toLowerCase()===S.city.toLowerCase()))out.unshift(S.myL);return out}
