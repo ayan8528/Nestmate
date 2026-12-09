@@ -527,7 +527,7 @@ async function afterLogin(h){
   if(!p.verified){const r=await sb.from("verification_requests").select("user_id").eq("user_id",S.uid).maybeSingle();S.vs=r.data?"pending":"none"}else S.vs="verified"}
  const dr=ls.get("fm_draft_me");if(dr)Object.assign(S.me,dr);S.editing=!!dr;
  if(!S.city&&S.me.city)setCity(S.me.city);
- S.L=await loadL();S.view=data?(h==="landing"||!h?"landing":(OK.includes(h)?h:"home")):"profile";hrep();render()}
+ S.L=await loadL();S.view=(!h||h==="landing")?"landing":(data?(OK.includes(h)?h:"home"):"profile");hrep();render()}
 async function startSession(h){const u=window.Clerk.user;S.uid=u.id;S.phone=(u.primaryPhoneNumber&&u.primaryPhoneNumber.phoneNumber||"").replace(/\D/g,"");S.email=u.primaryEmailAddress?u.primaryEmailAddress.emailAddress:"";if(S.phone.length>=10)S.vform.wa=S.phone.slice(-10);
  try{await afterLogin(h)}catch(x){S.view="fatal";S.err="We could not load your account. Check your internet and the Supabase settings. ("+(x.message||"error")+")";render()}}
 (async function boot(){
@@ -537,7 +537,7 @@ async function startSession(h){const u=window.Clerk.user;S.uid=u.id;S.phone=(u.p
  if(!window.supabase){S.view="fatal";S.err="The database library could not load. Check your internet connection.";return render()}
  try{await loadClerk()}catch(x){S.view="fatal";S.err=x.message;return render()}
  sb=window.supabase.createClient(CFG.url,CFG.key,{accessToken:clerkToken});
- window.Clerk.addListener(({user})=>{if(user&&!S.uid&&S.view==="auth")startSession("");if(!user&&S.uid)location.reload()});
+ window.Clerk.addListener(({user})=>{if(user&&!S.uid&&S.view==="auth")startSession(location.hash.slice(1));if(!user&&S.uid)location.reload()});
  if(!window.Clerk.isSignedIn){S.view=h==="auth"?"auth":"landing";return render()}
  await startSession(h)})();
 </script>
