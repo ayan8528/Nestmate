@@ -140,14 +140,14 @@ main.anim .cell{animation:up .3s ease backwards;animation-delay:.12s}main.anim .
 <body>
 <div id="app"><main id="main"></main><a id="help" class="help" target="_blank" rel="noopener noreferrer" aria-label="Chat with support" hidden></a><nav id="nav" hidden></nav></div>
 <script>
-// ===== Settings. Paste your values, then upload. Leave url/key empty for demo mode. =====
-const CFG={clerkKey:"",url:"",key:"",adminWa:"",email:"",social:{instagram:"",youtube:"",facebook:"",linkedin:""},app:"Nestmate"}; // clerkKey: Clerk Publishable Key (pk_test_... or pk_live_...). key: Supabase publishable key. adminWa: admin WhatsApp number with country code, digits only, e.g. 919876543210
+// ===== Public production configuration. Never put a Clerk secret key here. =====
+const CFG={clerkKey:"pk_test_YnJhdmUtaG91bmQtNjYyNC5jbGVyay5hY2NvdW50cy5kZXYk",url:"https://stmirevwqmrwwkmmvpyt.supabase.co",key:"sb_publishable_jBaXPzE7py7vZKWpWclTDw_X4FyIlwJ",adminWa:"",email:"",social:{instagram:"",youtube:"",facebook:"",linkedin:""},app:"Nestmate"};
 const LIVE=!!(CFG.url&&CFG.key&&CFG.clerkKey);let sb=null,mounted=null;
 function loadScript(src,attrs){return new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.async=true;e.crossOrigin="anonymous";for(const k in attrs||{})e.setAttribute(k,attrs[k]);e.onload=ok;e.onerror=()=>no(new Error("Sign-in could not load. Check your internet connection and the Clerk key in your settings."));document.head.appendChild(e)})}
 async function loadClerk(){if(!window.Clerk){let d;try{d=atob(CFG.clerkKey.split("_")[2]).slice(0,-1)}catch{throw new Error("The Clerk key in your settings looks wrong.")}
  await loadScript(`https://${d}/npm/@clerk/ui@1/dist/ui.browser.js`);await loadScript(`https://${d}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`,{"data-clerk-publishable-key":CFG.clerkKey})}
  await window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}})}
-const clerkToken=async()=>{try{return(await window.Clerk.session?.getToken())||null}catch{return null}};
+const clerkToken=async()=>{try{return(await window.Clerk.session?.getToken({template:"supabase"}))||null}catch{return null}};
 const clerkLook=()=>{const l=document.documentElement.dataset.theme==="light";return{variables:{colorPrimary:"#8b5cff",colorBackground:l?"#ffffff":"#111118",colorText:l?"#15151c":"#f5f5f7",colorTextSecondary:l?"#666678":"#9a9aa8",colorInputBackground:l?"#f5f6fa":"#08080c",colorInputText:l?"#15151c":"#f5f5f7",colorDanger:l?"#d93025":"#ff8a8a",borderRadius:"14px",fontFamily:'"DM Sans",system-ui,sans-serif'},elements:{rootBox:{width:"100%"},cardBox:{width:"100%",boxShadow:"none"}}}};
 function mountAuth(){const cb=$("#clerk-box");if(cb&&LIVE&&window.Clerk&&!window.Clerk.isSignedIn){cb.innerHTML="";mounted=cb;const u=location.origin+location.pathname;try{window.Clerk.mountSignIn(cb,{withSignUp:true,fallbackRedirectUrl:u,signUpFallbackRedirectUrl:u,appearance:clerkLook()})}catch(x){cb.innerHTML=`<p class="err">${esc(x.message)}</p>`}}}
 const pathOf=u=>{const m=String(u).match(/\/listing-photos\/([^?]+)/);return m?decodeURIComponent(m[1]):null};
@@ -506,7 +506,7 @@ async function startSession(h){const u=window.Clerk.user;S.uid=u.id;S.phone=(u.p
 (async function boot(){
  S.city=ls.get("fm_city")||"";const h=location.hash.slice(1),L0=ls.get("fm_loc");if(L0){S.me.lat=L0.lat;S.me.lng=L0.lng}render();
  try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch{}
-  if(!LIVE){const c=ls.get("fm_cache");if(c){Object.assign(S.me,c.me);S.hasProfile=true;S.avSaved=S.me.avatar}else S.me.name="";const dr=ls.get("fm_draft_me");if(dr)Object.assign(S.me,dr);S.editing=!!dr;S.isAdmin=false;S.L=await loadL();S.view=OK.includes(h)&&h!=="admin"?h:"home";if(!S.city&&S.me.city)S.city=S.me.city;hrep();return render()}
+  if(!LIVE){S.view="fatal";S.err="Nestmate is not configured for production.";return render()}
  if(!window.supabase){S.view="fatal";S.err="The database library could not load. Check your internet connection.";return render()}
  try{await loadClerk()}catch(x){S.view="fatal";S.err=x.message;return render()}
  sb=window.supabase.createClient(CFG.url,CFG.key,{accessToken:clerkToken});
