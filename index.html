@@ -544,7 +544,7 @@ async function startSession(h){const u=window.Clerk.user;S.uid=u.id;S.phone=(u.p
  try{await afterLogin(h)}catch(x){S.view="fatal";S.err="We could not load your account. Check your internet and the Supabase settings. ("+(x.message||"error")+")";render()}}
 (async function boot(){
  S.city=ls.get("fm_city")||"";const h=location.hash.slice(1),L0=ls.get("fm_loc");if(L0){S.me.lat=L0.lat;S.me.lng=L0.lng}render();
-  try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js?v=4").catch(()=>{})}catch{}
+  try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js?v=5").catch(()=>{})}catch{}
   if(!LIVE){S.view="fatal";S.err="Nestmate is not configured for production.";return render()}
  if(!window.supabase){S.view="fatal";S.err="The database library could not load. Check your internet connection.";return render()}
  try{await loadClerk()}catch(x){S.view="fatal";S.err=x.message;return render()}
